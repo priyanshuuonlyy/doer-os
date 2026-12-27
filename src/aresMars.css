@@ -1,0 +1,866 @@
+.ares-module-root {
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - 150px);
+  height: calc(100vh - 150px);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #03050a;
+  border: 1px solid rgba(224, 131, 76, 0.28);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+  color: #eef3f8;
+}
+
+.ares-viewport-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ares-thermal-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 52%,
+    rgba(255, 120, 40, 0) 46%,
+    rgba(255, 92, 26, 0.24) 82%,
+    rgba(255, 58, 12, 0.48) 100%
+  );
+  transition: opacity 0.12s linear;
+}
+
+.ares-shield-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(56, 189, 248, 0) 52%,
+    rgba(255, 145, 52, 0.28) 84%,
+    rgba(255, 78, 50, 0.56) 100%
+  );
+  transition: opacity 0.08s linear;
+}
+
+@keyframes aresProxPulse {
+  0%, 100% {
+    opacity: 0.96;
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translateX(-50%) scale(1.03);
+  }
+}
+
+.ares-prox-warning {
+  position: absolute;
+  top: 152px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 13;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(68, 22, 6, 0.84);
+  border: 1.5px solid rgba(255, 165, 56, 0.92);
+  color: #ffe3b8;
+  box-shadow: 0 0 24px rgba(255, 108, 36, 0.42);
+  display: none;
+  white-space: nowrap;
+}
+
+.ares-prox-warning.active {
+  display: block;
+  animation: aresProxPulse 0.55s ease-in-out infinite;
+}
+
+.ares-prox-warning.recovery {
+  background: rgba(10, 38, 44, 0.86);
+  border-color: rgba(91, 227, 176, 0.9);
+  color: #a7f3d0;
+  box-shadow: 0 0 22px rgba(91, 227, 176, 0.36);
+}
+
+.ares-prox-warning.breach {
+  background: rgba(88, 12, 12, 0.92);
+  border-color: rgba(255, 78, 50, 0.98);
+  color: #ffd5cf;
+  box-shadow: 0 0 32px rgba(255, 58, 30, 0.65);
+}
+
+.ares-alert-banner {
+  position: absolute;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 6px 15px;
+  border-radius: 999px;
+  background: rgba(12, 16, 26, 0.78);
+  border: 1px solid rgba(255, 160, 92, 0.52);
+  color: #ffe5cc;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  white-space: nowrap;
+}
+
+.ares-alert-banner.show {
+  opacity: 1;
+}
+
+.ares-reticle-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.ares-reticle-wrap.visible {
+  opacity: 0.86;
+}
+
+.ares-reticle-svg {
+  width: min(300px, 68vw);
+  height: auto;
+  overflow: visible;
+}
+
+.ares-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 18px;
+}
+
+.ares-hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ares-mission-card,
+.ares-telemetry-card,
+.ares-timeline-bar {
+  background: rgba(7, 11, 18, 0.62);
+  border: 1px solid rgba(214, 152, 112, 0.26);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 12px;
+  pointer-events: auto;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.34s ease,
+    border-color 0.24s ease,
+    box-shadow 0.34s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.34s ease,
+    -webkit-backdrop-filter 0.34s ease;
+}
+
+.ares-mission-card {
+  padding: 11px 14px;
+  min-width: 290px;
+  max-width: 500px;
+}
+
+.ares-mission-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.ares-mission-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.12em;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #eef3f8;
+}
+
+.ares-nasa-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7cc0ff;
+  box-shadow: 0 0 12px #7cc0ff;
+}
+
+.ares-mode-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(110, 164, 216, 0.36);
+  background: rgba(110, 164, 216, 0.15);
+  color: #cfe8ff;
+  text-transform: uppercase;
+}
+
+.ares-mode-badge.manual {
+  border-color: rgba(91, 227, 176, 0.5);
+  background: rgba(91, 227, 176, 0.14);
+  color: #a7f3d0;
+}
+
+.ares-mode-badge.plasma {
+  border-color: rgba(255, 106, 43, 0.65);
+  background: rgba(255, 106, 43, 0.2);
+  color: #ffd3b3;
+}
+
+.ares-mode-badge.warm {
+  border-color: rgba(255, 179, 71, 0.6);
+  background: rgba(255, 179, 71, 0.18);
+  color: #ffe3ad;
+}
+
+.ares-hud-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.ares-gesture-pip {
+  position: relative;
+  width: 200px;
+  height: 116px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(7, 11, 18, 0.78);
+  border: 1px solid rgba(91, 227, 176, 0.44);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+  display: none;
+  pointer-events: auto;
+}
+
+.ares-gesture-pip.visible {
+  display: block;
+}
+
+.ares-gesture-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  opacity: 0.76;
+  display: block;
+}
+
+.ares-gesture-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ares-gesture-status {
+  position: absolute;
+  left: 7px;
+  bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(5, 8, 14, 0.8);
+  border: 1px solid rgba(91, 227, 176, 0.45);
+  color: #a7f3d0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.ares-gesture-cam-switch {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(6, 10, 18, 0.78);
+  color: #e6f2ff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ares-gesture-cam-switch:hover {
+  border-color: rgba(91, 227, 176, 0.8);
+  background: rgba(16, 28, 42, 0.92);
+}
+
+.ares-cam-picker-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 6, 12, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.ares-cam-picker-card {
+  width: min(440px, 100%);
+  background: rgba(8, 13, 22, 0.92);
+  border: 1px solid rgba(110, 164, 216, 0.42);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ares-cam-picker-title {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #eef5ff;
+  text-transform: uppercase;
+}
+
+.ares-cam-picker-sub {
+  font-size: 12px;
+  color: rgba(210, 224, 240, 0.72);
+  line-height: 1.45;
+}
+
+.ares-cam-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ares-cam-picker-option {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #eef3f8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.ares-cam-picker-option:hover {
+  border-color: rgba(110, 164, 216, 0.55);
+  background: rgba(110, 164, 216, 0.12);
+}
+
+.ares-cam-picker-option.selected {
+  border-color: rgba(91, 227, 176, 0.8);
+  background: rgba(91, 227, 176, 0.16);
+  color: #d1fae5;
+}
+
+.ares-cam-picker-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.ares-phase-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ares-phase-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(216, 226, 238, 0.68);
+  border-radius: 8px;
+  padding: 5px 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ares-phase-btn:hover {
+  border-color: rgba(224, 131, 76, 0.55);
+  color: #fff;
+}
+
+.ares-phase-btn.active {
+  background: linear-gradient(135deg, rgba(224, 131, 76, 0.28), rgba(110, 164, 216, 0.2));
+  border-color: rgba(255, 176, 124, 0.72);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(224, 131, 76, 0.24);
+}
+
+.ares-phase-status {
+  margin-top: 7px;
+  font-size: 10.5px;
+  color: rgba(216, 226, 238, 0.68);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.ares-telemetry-card {
+  padding: 11px 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(76px, 1fr));
+  gap: 8px 12px;
+  min-width: 350px;
+}
+
+.ares-t-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ares-t-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: rgba(216, 226, 238, 0.62);
+  text-transform: uppercase;
+  transition: opacity 0.28s ease;
+}
+
+.ares-t-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #eef3f8;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.28s ease, text-shadow 0.28s ease;
+}
+
+.ares-t-val.hot {
+  color: #ff4e32;
+  text-shadow: 0 0 12px rgba(255, 78, 50, 0.55);
+}
+
+.ares-t-val.warm {
+  color: #ffb347;
+}
+
+.ares-t-val.cool {
+  color: #7cc0ff;
+}
+
+.ares-t-bar {
+  height: 3px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 2px;
+  transition: opacity 0.28s ease;
+}
+
+.ares-t-bar > span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #7cc0ff, #e0834c, #ff4e32);
+  transition: width 0.08s linear;
+}
+
+.ares-hud-bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.ares-timeline-bar {
+  width: min(980px, 100%);
+  padding: 9px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+}
+
+.ares-ctrl-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef3f8;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.16s ease;
+}
+
+.ares-ctrl-btn:hover {
+  background: rgba(224, 131, 76, 0.22);
+  border-color: rgba(224, 131, 76, 0.65);
+}
+
+.ares-ctrl-btn.active {
+  background: rgba(110, 164, 216, 0.24);
+  border-color: rgba(110, 164, 216, 0.7);
+  color: #e0f2fe;
+}
+
+.ares-ctrl-btn.gesture-on {
+  background: rgba(0, 229, 170, 0.2);
+  border-color: rgba(0, 229, 170, 0.6);
+  color: #a7f3d0;
+}
+
+.ares-scrub-wrap {
+  flex: 1;
+  min-width: 160px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ares-scrub-wrap input[type="range"] {
+  flex: 1;
+  accent-color: #e0834c;
+  cursor: pointer;
+  height: 4px;
+}
+
+.ares-scrub-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  color: rgba(216, 226, 238, 0.7);
+  min-width: 64px;
+  text-align: right;
+}
+
+.ares-controls-hint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  color: rgba(222, 232, 242, 0.72);
+  letter-spacing: 0.04em;
+  background: rgba(6, 10, 16, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 4px 12px;
+  border-radius: 999px;
+  text-align: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: auto;
+  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.34s ease,
+    border-color 0.24s ease,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.34s ease,
+    -webkit-backdrop-filter 0.34s ease;
+}
+
+.ares-hud.hud-idle .ares-mission-card {
+  opacity: 0.24;
+  padding: 6px 10px;
+  background: rgba(7, 11, 18, 0.14);
+  border-color: rgba(214, 152, 112, 0.08);
+  box-shadow: none;
+  transform: translateY(-4px) scale(0.985);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+}
+
+.ares-hud.hud-idle .ares-telemetry-card {
+  opacity: 0.84;
+  padding: 6px 10px;
+  gap: 4px 10px;
+  background: rgba(7, 11, 18, 0.12);
+  border-color: rgba(214, 152, 112, 0.08);
+  box-shadow: none;
+  transform: translateY(-4px) scale(0.985);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+}
+
+.ares-hud.hud-idle .ares-telemetry-card .ares-t-label {
+  opacity: 0.26;
+}
+
+.ares-hud.hud-idle .ares-telemetry-card .ares-t-bar {
+  opacity: 0.22;
+}
+
+.ares-hud.hud-idle .ares-telemetry-card .ares-t-val {
+  opacity: 0.66;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.82);
+}
+
+.ares-hud.hud-idle .ares-timeline-bar {
+  opacity: 0.22;
+  padding: 5px 8px;
+  background: rgba(7, 11, 18, 0.14);
+  border-color: rgba(214, 152, 112, 0.08);
+  box-shadow: none;
+  transform: translateY(6px) scale(0.985);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+}
+
+.ares-hud.hud-idle .ares-controls-hint {
+  opacity: 0.18;
+  padding: 2px 8px;
+  background: rgba(6, 10, 16, 0.14);
+  border-color: rgba(255, 255, 255, 0.05);
+  transform: translateY(4px) scale(0.985);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+}
+
+.ares-hud.hud-idle .ares-mission-card:hover,
+.ares-hud.hud-idle .ares-mission-card.hud-hovered,
+.ares-hud.hud-idle .ares-mission-card:focus-within {
+  opacity: 1;
+  padding: 11px 14px;
+  background: rgba(7, 11, 18, 0.62);
+  border-color: rgba(214, 152, 112, 0.26);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  transform: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition-duration: 0.09s;
+}
+
+.ares-hud.hud-idle .ares-telemetry-card:hover,
+.ares-hud.hud-idle .ares-telemetry-card.hud-hovered,
+.ares-hud.hud-idle .ares-telemetry-card:focus-within {
+  opacity: 1;
+  padding: 11px 14px;
+  gap: 8px 12px;
+  background: rgba(7, 11, 18, 0.62);
+  border-color: rgba(214, 152, 112, 0.26);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  transform: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition-duration: 0.09s;
+}
+
+.ares-hud.hud-idle .ares-telemetry-card:hover .ares-t-label,
+.ares-hud.hud-idle .ares-telemetry-card.hud-hovered .ares-t-label,
+.ares-hud.hud-idle .ares-telemetry-card:focus-within .ares-t-label,
+.ares-hud.hud-idle .ares-telemetry-card:hover .ares-t-val,
+.ares-hud.hud-idle .ares-telemetry-card.hud-hovered .ares-t-val,
+.ares-hud.hud-idle .ares-telemetry-card:focus-within .ares-t-val,
+.ares-hud.hud-idle .ares-telemetry-card:hover .ares-t-bar,
+.ares-hud.hud-idle .ares-telemetry-card.hud-hovered .ares-t-bar,
+.ares-hud.hud-idle .ares-telemetry-card:focus-within .ares-t-bar {
+  opacity: 1;
+  text-shadow: none;
+  transition-duration: 0.09s;
+}
+
+.ares-hud.hud-idle .ares-hud-bottom:hover .ares-timeline-bar,
+.ares-hud.hud-idle .ares-hud-bottom.hud-hovered .ares-timeline-bar,
+.ares-hud.hud-idle .ares-timeline-bar:hover,
+.ares-hud.hud-idle .ares-timeline-bar:focus-within {
+  opacity: 1;
+  padding: 9px 12px;
+  background: rgba(7, 11, 18, 0.62);
+  border-color: rgba(214, 152, 112, 0.26);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+  transform: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition-duration: 0.09s;
+}
+
+.ares-hud.hud-idle .ares-hud-bottom:hover .ares-controls-hint,
+.ares-hud.hud-idle .ares-hud-bottom.hud-hovered .ares-controls-hint,
+.ares-hud.hud-idle .ares-controls-hint:hover,
+.ares-hud.hud-idle .ares-controls-hint:focus-within {
+  opacity: 1;
+  padding: 4px 12px;
+  background: rgba(6, 10, 16, 0.5);
+  border-color: rgba(255, 255, 255, 0.1);
+  transform: none;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition-duration: 0.09s;
+}
+
+@media (max-width: 820px) {
+  .ares-module-root {
+    min-height: 460px;
+    height: calc(100dvh - 172px);
+    border-radius: 18px;
+  }
+
+  .ares-hud {
+    padding: 10px;
+  }
+
+  .ares-hud-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .ares-mission-card,
+  .ares-telemetry-card {
+    min-width: 100%;
+    padding: 8px 10px;
+    border-radius: 12px;
+  }
+
+  .ares-telemetry-card {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .ares-telemetry-card .ares-stat-label {
+    font-size: 8px;
+  }
+
+  .ares-telemetry-card .ares-stat-value {
+    font-size: 11px;
+  }
+
+  .ares-gesture-pip {
+    width: 132px;
+    height: 78px;
+  }
+
+  .ares-gesture-cam-switch {
+    width: 34px;
+    height: 34px;
+  }
+
+  .ares-reticle-svg {
+    width: min(220px, 56vw);
+  }
+
+  .ares-alert-banner,
+  .ares-prox-warning {
+    max-width: calc(100% - 24px);
+    white-space: normal;
+    text-align: center;
+    top: auto;
+    bottom: 132px;
+  }
+
+  .ares-timeline-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .ares-timeline-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ares-touch-flight-pad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    pointer-events: auto;
+  }
+
+  .ares-touch-dpad,
+  .ares-touch-throttle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .ares-touch-btn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 11px;
+    border: 1px solid rgba(148, 210, 255, 0.28);
+    background: rgba(8, 14, 28, 0.72);
+    backdrop-filter: blur(10px);
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+  }
+
+  .ares-touch-btn:active {
+    background: rgba(0, 229, 170, 0.25);
+    border-color: #00e5aa;
+    transform: scale(0.95);
+  }
+}

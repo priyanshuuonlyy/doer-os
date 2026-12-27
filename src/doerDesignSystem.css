@@ -1,0 +1,168 @@
+/* ═══════════════════════════════════════════════════════════
+   DOER OS — Unified Media Orbit UI & Tab Design System (v19)
+   Applies frosted obsidian glassmorphism, slim pill tabs, and
+   #FF5A00 telemetry active accents across ALL Doer OS sectors.
+   IMPORTANT: Intentionally NEVER modifies html, body, #root,
+   or the live CosmosStarfield space background.
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --doer-ui-glass: rgba(10, 11, 18, 0.56);
+  --doer-ui-glass-hover: rgba(255, 255, 255, 0.08);
+  --doer-ui-glass-border: rgba(255, 255, 255, 0.10);
+  --doer-ui-glass-border-strong: rgba(255, 255, 255, 0.18);
+  --doer-ui-accent: #FF5A00;
+  --doer-ui-accent-hot: #FF7B2C;
+  --doer-ui-accent-soft: rgba(255, 90, 0, 0.16);
+  --doer-ui-accent-glow: rgba(255, 90, 0, 0.42);
+  --doer-ui-blur: blur(22px) saturate(160%);
+}
+
+/* ── Topbar Slim Frosted Pill Chrome (background untouched behind it) ── */
+.topbar.topbar-open-cosmos {
+  background: var(--doer-ui-glass) !important;
+  backdrop-filter: var(--doer-ui-blur) !important;
+  -webkit-backdrop-filter: var(--doer-ui-blur) !important;
+  border: 1px solid var(--doer-ui-glass-border) !important;
+  border-radius: 22px !important;
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+.topbar.topbar-open-cosmos .brand-mark {
+  background: var(--doer-ui-accent) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 178, 128, 0.65) !important;
+  box-shadow: 0 0 16px var(--doer-ui-accent-glow) !important;
+}
+
+.topbar.topbar-open-cosmos .status-dot {
+  background: var(--doer-ui-accent) !important;
+  box-shadow: 0 0 10px var(--doer-ui-accent) !important;
+}
+
+.topbar.topbar-open-cosmos .status-pill.cosmic-status-pill,
+.topbar.topbar-open-cosmos .cosmic-capsule-pill {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--doer-ui-glass-border) !important;
+  border-radius: 9999px !important;
+  color: rgba(241, 245, 249, 0.88) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease !important;
+}
+
+.topbar.topbar-open-cosmos .cosmic-capsule-pill:hover {
+  background: var(--doer-ui-glass-hover) !important;
+  border-color: var(--doer-ui-glass-border-strong) !important;
+}
+
+.topbar.topbar-open-cosmos .cosmic-capsule-pill.is-active {
+  background: var(--doer-ui-accent-soft) !important;
+  border-color: rgba(255, 90, 0, 0.55) !important;
+  color: #FFE4D4 !important;
+  box-shadow: 0 0 14px rgba(255, 90, 0, 0.25) !important;
+}
+
+/* ── Grouped Primary Navigation Pill Dock (Chat / Research / Run / Zen / Media / Home) ── */
+.topbar-nav.cosmic-planet-dock.doer-focused-dock {
+  background: rgba(10, 11, 18, 0.50) !important;
+  backdrop-filter: var(--doer-ui-blur) !important;
+  -webkit-backdrop-filter: var(--doer-ui-blur) !important;
+  border: 1px solid var(--doer-ui-glass-border) !important;
+  border-radius: 9999px !important;
+  padding: 4px 6px !important;
+  gap: 4px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+.topbar-nav.cosmic-planet-dock .topbar-nav-item.cosmic-planet-pill {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 9999px !important;
+  padding: 6px 13px !important;
+  color: rgba(226, 232, 240, 0.78) !important;
+  box-shadow: none !important;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease !important;
+}
+
+.topbar-nav.cosmic-planet-dock .topbar-nav-item.cosmic-planet-pill:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #ffffff !important;
+}
+
+.topbar-nav.cosmic-planet-dock .topbar-nav-item.topbar-nav-item-active.cosmic-planet-pill-active {
+  background: linear-gradient(135deg, var(--doer-ui-accent), var(--doer-ui-accent-hot)) !important;
+  border-color: rgba(255, 178, 128, 0.62) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 0 18px var(--doer-ui-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.topbar-nav.cosmic-planet-dock .topbar-nav-item.topbar-nav-item-active .topbar-nav-planet {
+  background: #FFE5D4 !important;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9) !important;
+}
+
+.topbar-nav.cosmic-planet-dock .topbar-nav-item.topbar-nav-item-active .topbar-nav-copy small {
+  color: rgba(255, 238, 224, 0.88) !important;
+}
+
+/* ── Shared Frosted Glass Surfaces Across Tabs (transparent over live space bg) ── */
+.glass-panel,
+.widget-panel,
+.cinematic-panel {
+  background: rgba(10, 11, 18, 0.42) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  border: 1px solid var(--doer-ui-glass-border) !important;
+  border-radius: 18px !important;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.30),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+}
+
+.orbit-route-card {
+  background: rgba(10, 11, 18, 0.46) !important;
+  border: 1px solid var(--doer-ui-glass-border) !important;
+  border-radius: 16px !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+}
+
+.orbit-route-card-active {
+  border-color: rgba(255, 90, 0, 0.62) !important;
+  background: rgba(255, 90, 0, 0.14) !important;
+  box-shadow: 0 0 18px rgba(255, 90, 0, 0.24) !important;
+}
+
+.orbit-route-card-active .orbit-route-core {
+  background: var(--doer-ui-accent) !important;
+  box-shadow: 0 0 12px var(--doer-ui-accent) !important;
+}
+
+/* Active accent consistency for subtle pills/buttons */
+.source-action:hover,
+.glass-input:focus {
+  border-color: rgba(255, 90, 0, 0.52) !important;
+}
+
+/* Keep focus states accessible and aligned with #FF5A00 telemetry accent */
+.topbar-nav-item:focus-visible,
+.cosmic-capsule-pill:focus-visible,
+.media-orbit-nav-pill:focus-visible {
+  outline: 2px solid var(--doer-ui-accent);
+  outline-offset: 2px;
+}
+
+/* Preserve full transparency on Media Orbit shell so Doer OS background shows through */
+.app-shell.app-shell-media,
+.media-focus-shell {
+  background: transparent !important;
+}
+
+.media-focus-shell::before {
+  opacity: 0 !important;
+}

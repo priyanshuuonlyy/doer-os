@@ -1,0 +1,277 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (New Self-Learning Multi-Agent Collections)
+    // ===============================================================
+    //
+    // Existing collections (users, subscriptions, sessions, messages,
+    // goals, plans, tasks, outcomes, reflections, usage) are kept
+    // unchanged below.
+    //
+    // Collection: interaction_logs
+    // Document ID: {logId} (auto-generated or client-chosen; create-only)
+    // Fields:
+    //   - query: string (required, 1..1000 chars) - anonymized prompt/query
+    //   - response: string (required, 1..4000 chars) - assistant response
+    //   - rating: string | null (required, null or in ['up', 'down', 'neutral'])
+    //   - timestamp: string (ISO 8601, 19..64 chars) | timestamp (recent, <= 5m old and <= request.time) (required)
+    //   - context_used: string (<= 2000 chars) | list of <= 5 strings (each <= 2000 chars) (optional)
+    //   - correction: string (<= 4000 chars) | null (optional)
+    //   - routeTier: string (<= 40 chars) (optional)
+    //   - cacheHit: bool (optional)
+    //   - tokensSaved: int | float (0..100000) (optional)
+    // Note: PII keys (e.g., userId, uid, email, name) are strictly disallowed via hasOnly.
+    // Access: authenticated create only; read/update/delete are Admin SDK only.
+    //
+    // Collection: rag_corrections
+    // Document ID: {correctionId} (auto-generated or client-chosen; create-only)
+    // Fields:
+    //   - query: string (required, 1..1000 chars) - original query needing correction
+    //   - correction: string (required, 1..4000 chars) - submitted factual correction
+    //   - context_used: string (<= 2000 chars) | list of <= 5 strings (each <= 2000 chars) (optional)
+    //   - timestamp: string (ISO 8601, 19..64 chars) | timestamp (recent, <= 5m old and <= request.time) (required)
+    //   - source: string (required, in ['user_correction', 'web_ui'])
+    // Note: PII keys (e.g., userId, uid, email, name) are strictly disallowed via hasOnly.
+    // Access: authenticated create only; read/update/delete are Admin SDK only.
+    //
+    // Collection: system_health
+    // Document ID: {docId}
+    // Fields: aggregate health metrics (total logged interactions, cache hit rate,
+    //   estimated tokens saved, last memory/LoRA update timestamps).
+    // Access: read only by authenticated users with admin custom claim; write is Admin SDK only.
+    //
+    // ===============================================================
+
+    // Helper functions for authentication and ownership checks
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    function isValidNewDoc() {
+      return isAuthenticated() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // --- Users Collection ---
+    // Keyed by Firebase Auth UID: users/{userId}
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+
+    // --- Subscriptions Collection ---
+    // Keyed by user ID: subscriptions/{userId}
+    match /subscriptions/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if false; // Write operations are server-only (Admin SDK) to prevent credit bypass
+    }
+
+    // --- Sessions Collection ---
+    match /sessions/{sessionId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Messages Collection ---
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Goals Collection ---
+    match /goals/{goalId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Plans Collection ---
+    match /plans/{planId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Tasks Collection ---
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Outcomes Collection ---
+    match /outcomes/{outcomeId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Reflections Collection ---
+    match /reflections/{reflectionId} {
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isValidNewDoc();
+      allow update, delete: if isDocOwner();
+    }
+
+    // --- Usage Collection ---
+    // Usage documents are keyed by: userId_year_month (e.g. userId_2026_6)
+    match /usage/{usageId} {
+      allow read: if isAuthenticated() && usageId.startsWith(request.auth.uid + "_");
+      allow write: if false; // Write operations are server-only (Admin SDK) to prevent credit bypass
+    }
+
+    // ===============================================================
+    // Helper Functions & Domain Validators (Self-Learning Multi-Agent)
+    // ===============================================================
+
+    // Check if user has a verified Firebase Auth admin custom claim (Admin SDK managed)
+    function isAdmin() {
+      return isAuthenticated() &&
+        'admin' in request.auth.token &&
+        request.auth.token.admin == true;
+    }
+
+    // Validate required fields exist on the incoming document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the incoming document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate ISO 8601 timestamp string format and length (<= 64 chars).
+    // Note: validates format only, not logical calendar validity (e.g., Feb 31) or recency.
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+        dateStr.size() >= 19 &&
+        dateStr.size() <= 64 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$");
+    }
+
+    // Validate that a Firestore timestamp is recent (within last 5 minutes and not in the future)
+    function isRecent(time) {
+      return time is timestamp &&
+        time > request.time - duration.value(5, 'm') &&
+        time <= request.time;
+    }
+
+    // Validate timestamp field accepting either an ISO 8601 string (<= 64 chars) or a recent Firestore timestamp
+    function isValidTimestampField(value) {
+      return isValidDateString(value) || isRecent(value);
+    }
+
+    // Validate an individual item in a context_used list
+    function isValidContextItem(item) {
+      return item is string && item.size() <= 2000;
+    }
+
+    // Validate optional context_used field: string (<= 2000 chars) or list (<= 5 string items, each <= 2000 chars)
+    function isValidOptionalContextUsed(data) {
+      return !('context_used' in data) ||
+        (data.context_used is string && data.context_used.size() <= 2000) ||
+        (data.context_used is list &&
+          data.context_used.size() <= 5 &&
+          (data.context_used.size() < 1 || isValidContextItem(data.context_used[0])) &&
+          (data.context_used.size() < 2 || isValidContextItem(data.context_used[1])) &&
+          (data.context_used.size() < 3 || isValidContextItem(data.context_used[2])) &&
+          (data.context_used.size() < 4 || isValidContextItem(data.context_used[3])) &&
+          (data.context_used.size() < 5 || isValidContextItem(data.context_used[4])));
+    }
+
+    // Domain validator: interaction_logs/{logId}
+    function isValidInteractionLog(data) {
+      let allowedKeys = [
+        'query',
+        'context_used',
+        'response',
+        'rating',
+        'correction',
+        'timestamp',
+        'routeTier',
+        'cacheHit',
+        'tokensSaved'
+      ];
+      let requiredKeys = ['query', 'response', 'rating', 'timestamp'];
+
+      return hasOnlyAllowedFields(allowedKeys) &&
+        hasRequiredFields(requiredKeys) &&
+        data.query is string && data.query.size() >= 1 && data.query.size() <= 1000 &&
+        data.response is string && data.response.size() >= 1 && data.response.size() <= 4000 &&
+        isValidOptionalContextUsed(data) &&
+        (data.rating == null || (data.rating is string && data.rating in ['up', 'down', 'neutral'])) &&
+        (!('correction' in data) ||
+          data.correction == null ||
+          (data.correction is string && data.correction.size() <= 4000)) &&
+        isValidTimestampField(data.timestamp) &&
+        (!('routeTier' in data) || (data.routeTier is string && data.routeTier.size() <= 40)) &&
+        (!('cacheHit' in data) || data.cacheHit is bool) &&
+        (!('tokensSaved' in data) ||
+          ((data.tokensSaved is int || data.tokensSaved is float) &&
+            data.tokensSaved >= 0 &&
+            data.tokensSaved <= 100000));
+    }
+
+    // Domain validator: rag_corrections/{correctionId}
+    function isValidRagCorrection(data) {
+      let allowedKeys = [
+        'query',
+        'correction',
+        'context_used',
+        'timestamp',
+        'source'
+      ];
+      let requiredKeys = ['query', 'correction', 'timestamp', 'source'];
+
+      return hasOnlyAllowedFields(allowedKeys) &&
+        hasRequiredFields(requiredKeys) &&
+        data.query is string && data.query.size() >= 1 && data.query.size() <= 1000 &&
+        data.correction is string && data.correction.size() >= 1 && data.correction.size() <= 4000 &&
+        isValidOptionalContextUsed(data) &&
+        isValidTimestampField(data.timestamp) &&
+        data.source is string && data.source in ['user_correction', 'web_ui'];
+    }
+
+    // --- Interaction Logs Collection ---
+    // Anonymized feedback & interaction logs submitted by authenticated users for offline evaluation / LoRA export.
+    // Read, update, and delete are restricted to Admin SDK to protect anonymized logs and prevent tampering.
+    match /interaction_logs/{logId} {
+      allow create: if isAuthenticated() && isValidInteractionLog(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // --- RAG Corrections Collection ---
+    // User-submitted knowledge corrections queued for server-side verification and live RAG indexing.
+    // Read, update, and delete are restricted to Admin SDK.
+    match /rag_corrections/{correctionId} {
+      allow create: if isAuthenticated() && isValidRagCorrection(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // --- System Health Collection ---
+    // Aggregate health metrics written exclusively by the Admin SDK.
+    // Readable only by authenticated users carrying the verified admin custom claim.
+    match /system_health/{docId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // --- Default Deny ---
+    // Explicitly deny read/write access to any collection or subcollection not matched above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

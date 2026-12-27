@@ -1,0 +1,5171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARES-4 // Mars Orbital Entry &amp; Chase-Cam Flight</title>
+  <style>
+    :root {
+      --bg: #03050a;
+      --panel: rgba(7, 11, 18, 0.58);
+      --border: rgba(214, 152, 112, 0.24);
+      --border-cool: rgba(110, 164, 216, 0.34);
+      --text: #eef3f8;
+      --muted: rgba(216, 226, 238, 0.64);
+      --accent: #e0834c;
+      --plasma: #ff6a2b;
+      --sky: #7cc0ff;
+      --ok: #5be3b0;
+      --warn: #ffb347;
+      --crit: #ff4e32;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 22px;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hud-top-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .mission-card,
+    .telemetry-card,
+    .timeline-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 12px;
+      pointer-events: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        gap 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.34s ease,
+        border-color 0.24s ease,
+        box-shadow 0.34s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.34s ease,
+        -webkit-backdrop-filter 0.34s ease;
+    }
+
+    .mission-card {
+      padding: 12px 16px;
+      min-width: 310px;
+      max-width: 520px;
+    }
+
+    .mission-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .mission-id {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: 0.14em;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .nasa-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--sky);
+      box-shadow: 0 0 12px var(--sky);
+    }
+
+    .mode-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-cool);
+      background: rgba(110, 164, 216, 0.14);
+      color: #cfe8ff;
+      text-transform: uppercase;
+    }
+
+    .mode-badge.manual {
+      border-color: rgba(91, 227, 176, 0.5);
+      background: rgba(91, 227, 176, 0.14);
+      color: #a7f3d0;
+    }
+
+    .mode-badge.plasma {
+      border-color: rgba(255, 106, 43, 0.65);
+      background: rgba(255, 106, 43, 0.2);
+      color: #ffd3b3;
+    }
+
+    .mode-badge.warm {
+      border-color: rgba(255, 179, 71, 0.6);
+      background: rgba(255, 179, 71, 0.18);
+      color: #ffe3ad;
+    }
+
+    .phase-rail {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .phase-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phase-btn:hover {
+      border-color: rgba(224, 131, 76, 0.55);
+      color: #fff;
+    }
+
+    .phase-btn.active {
+      background: linear-gradient(135deg, rgba(224, 131, 76, 0.28), rgba(110, 164, 216, 0.2));
+      border-color: rgba(255, 176, 124, 0.72);
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(224, 131, 76, 0.24);
+    }
+
+    .phase-status {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .telemetry-card {
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(84px, 1fr));
+      gap: 10px 14px;
+      min-width: 390px;
+    }
+
+    .t-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .t-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      transition: opacity 0.28s ease;
+    }
+
+    .t-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      transition: opacity 0.28s ease, text-shadow 0.28s ease;
+    }
+
+    .t-val.hot {
+      color: var(--crit);
+      text-shadow: 0 0 12px rgba(255, 78, 50, 0.55);
+    }
+
+    .t-val.warm {
+      color: var(--warn);
+    }
+
+    .t-val.cool {
+      color: var(--sky);
+    }
+
+    .t-bar {
+      height: 3px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 2px;
+      transition: opacity 0.28s ease;
+    }
+
+    .t-bar > span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sky), var(--accent), var(--crit));
+      transition: width 0.08s linear;
+    }
+
+    .gesture-pip {
+      position: relative;
+      width: 204px;
+      height: 118px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(7, 11, 18, 0.78);
+      border: 1px solid rgba(91, 227, 176, 0.44);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      display: none;
+      pointer-events: auto;
+    }
+
+    .gesture-pip.visible {
+      display: block;
+    }
+
+    .gesture-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      opacity: 0.76;
+      display: block;
+    }
+
+    .gesture-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .gesture-status {
+      position: absolute;
+      left: 8px;
+      bottom: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(5, 8, 14, 0.8);
+      border: 1px solid rgba(91, 227, 176, 0.45);
+      color: #a7f3d0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .gesture-cam-switch {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(6, 10, 18, 0.78);
+      color: #e6f2ff;
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .gesture-cam-switch:hover {
+      border-color: rgba(91, 227, 176, 0.8);
+      background: rgba(16, 28, 42, 0.92);
+    }
+
+    .cam-picker-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(3, 6, 12, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .cam-picker-backdrop.visible {
+      display: flex;
+    }
+
+    .cam-picker-card {
+      width: min(440px, 100%);
+      background: rgba(8, 13, 22, 0.92);
+      border: 1px solid rgba(110, 164, 216, 0.42);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cam-picker-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #eef5ff;
+      text-transform: uppercase;
+    }
+
+    .cam-picker-sub {
+      font-size: 12px;
+      color: rgba(210, 224, 240, 0.72);
+      line-height: 1.45;
+    }
+
+    .cam-picker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .cam-picker-option {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: #eef3f8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .cam-picker-option:hover {
+      border-color: rgba(110, 164, 216, 0.55);
+      background: rgba(110, 164, 216, 0.12);
+    }
+
+    .cam-picker-option.selected {
+      border-color: rgba(91, 227, 176, 0.8);
+      background: rgba(91, 227, 176, 0.16);
+      color: #d1fae5;
+    }
+
+    .cam-picker-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .reticle-wrap {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .reticle-wrap.visible {
+      opacity: 0.86;
+    }
+
+    .reticle-svg {
+      width: 320px;
+      height: 220px;
+      overflow: visible;
+    }
+
+    .thermal-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      background: radial-gradient(
+        circle at 50% 52%,
+        rgba(255, 120, 40, 0) 46%,
+        rgba(255, 92, 26, 0.24) 82%,
+        rgba(255, 58, 12, 0.48) 100%
+      );
+      transition: opacity 0.12s linear;
+    }
+
+    .shield-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      background: radial-gradient(
+        circle at 50% 50%,
+        rgba(56, 189, 248, 0) 52%,
+        rgba(255, 145, 52, 0.28) 84%,
+        rgba(255, 78, 50, 0.56) 100%
+      );
+      transition: opacity 0.08s linear;
+    }
+
+    @keyframes proxPulse {
+      0%, 100% {
+        opacity: 0.96;
+        transform: translateX(-50%) scale(1);
+      }
+      50% {
+        opacity: 0.65;
+        transform: translateX(-50%) scale(1.03);
+      }
+    }
+
+    .prox-warning {
+      position: fixed;
+      top: 152px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 13;
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(68, 22, 6, 0.84);
+      border: 1.5px solid rgba(255, 165, 56, 0.92);
+      color: #ffe3b8;
+      box-shadow: 0 0 24px rgba(255, 108, 36, 0.42);
+      display: none;
+      white-space: nowrap;
+    }
+
+    .prox-warning.active {
+      display: block;
+      animation: proxPulse 0.55s ease-in-out infinite;
+    }
+
+    .prox-warning.recovery {
+      background: rgba(10, 38, 44, 0.86);
+      border-color: rgba(91, 227, 176, 0.9);
+      color: #a7f3d0;
+      box-shadow: 0 0 22px rgba(91, 227, 176, 0.36);
+    }
+
+    .prox-warning.breach {
+      background: rgba(88, 12, 12, 0.92);
+      border-color: rgba(255, 78, 50, 0.98);
+      color: #ffd5cf;
+      box-shadow: 0 0 32px rgba(255, 58, 30, 0.65);
+    }
+
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-bar {
+      width: min(1020px, 100%);
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(224, 131, 76, 0.22);
+      border-color: rgba(224, 131, 76, 0.65);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(110, 164, 216, 0.24);
+      border-color: rgba(110, 164, 216, 0.7);
+      color: #e0f2fe;
+    }
+
+    .ctrl-btn.gesture-on {
+      background: rgba(0, 229, 170, 0.2);
+      border-color: rgba(0, 229, 170, 0.6);
+      color: #a7f3d0;
+    }
+
+    .scrub-wrap {
+      flex: 1;
+      min-width: 170px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scrub-wrap input[type="range"] {
+      flex: 1;
+      accent-color: #e0834c;
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .scrub-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      min-width: 68px;
+      text-align: right;
+    }
+
+    .controls-hint {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      color: rgba(222, 232, 242, 0.72);
+      letter-spacing: 0.04em;
+      background: rgba(6, 10, 16, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      pointer-events: auto;
+      transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.34s ease,
+        border-color 0.24s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.34s ease,
+        -webkit-backdrop-filter 0.34s ease;
+    }
+
+    .hud.hud-idle .mission-card {
+      opacity: 0.24;
+      padding: 6px 10px;
+      background: rgba(7, 11, 18, 0.14);
+      border-color: rgba(214, 152, 112, 0.08);
+      box-shadow: none;
+      transform: translateY(-4px) scale(0.985);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+    }
+
+    .hud.hud-idle .telemetry-card {
+      opacity: 0.84;
+      padding: 6px 10px;
+      gap: 4px 10px;
+      background: rgba(7, 11, 18, 0.12);
+      border-color: rgba(214, 152, 112, 0.08);
+      box-shadow: none;
+      transform: translateY(-4px) scale(0.985);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+    }
+
+    .hud.hud-idle .telemetry-card .t-label {
+      opacity: 0.26;
+    }
+
+    .hud.hud-idle .telemetry-card .t-bar {
+      opacity: 0.22;
+    }
+
+    .hud.hud-idle .telemetry-card .t-val {
+      opacity: 0.66;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.82);
+    }
+
+    .hud.hud-idle .timeline-bar {
+      opacity: 0.22;
+      padding: 5px 8px;
+      background: rgba(7, 11, 18, 0.14);
+      border-color: rgba(214, 152, 112, 0.08);
+      box-shadow: none;
+      transform: translateY(6px) scale(0.985);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+    }
+
+    .hud.hud-idle .controls-hint {
+      opacity: 0.18;
+      padding: 2px 8px;
+      background: rgba(6, 10, 16, 0.14);
+      border-color: rgba(255, 255, 255, 0.05);
+      transform: translateY(4px) scale(0.985);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+    }
+
+    .hud.hud-idle .mission-card:hover,
+    .hud.hud-idle .mission-card.hud-hovered,
+    .hud.hud-idle .mission-card:focus-within {
+      opacity: 1;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-color: var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      transform: none;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition-duration: 0.09s;
+    }
+
+    .hud.hud-idle .telemetry-card:hover,
+    .hud.hud-idle .telemetry-card.hud-hovered,
+    .hud.hud-idle .telemetry-card:focus-within {
+      opacity: 1;
+      padding: 12px 16px;
+      gap: 10px 14px;
+      background: var(--panel);
+      border-color: var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      transform: none;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition-duration: 0.09s;
+    }
+
+    .hud.hud-idle .telemetry-card:hover .t-label,
+    .hud.hud-idle .telemetry-card.hud-hovered .t-label,
+    .hud.hud-idle .telemetry-card:focus-within .t-label,
+    .hud.hud-idle .telemetry-card:hover .t-val,
+    .hud.hud-idle .telemetry-card.hud-hovered .t-val,
+    .hud.hud-idle .telemetry-card:focus-within .t-val,
+    .hud.hud-idle .telemetry-card:hover .t-bar,
+    .hud.hud-idle .telemetry-card.hud-hovered .t-bar,
+    .hud.hud-idle .telemetry-card:focus-within .t-bar {
+      opacity: 1;
+      text-shadow: none;
+      transition-duration: 0.09s;
+    }
+
+    .hud.hud-idle .hud-bottom:hover .timeline-bar,
+    .hud.hud-idle .hud-bottom.hud-hovered .timeline-bar,
+    .hud.hud-idle .timeline-bar:hover,
+    .hud.hud-idle .timeline-bar:focus-within {
+      opacity: 1;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-color: var(--border);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      transform: none;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition-duration: 0.09s;
+    }
+
+    .hud.hud-idle .hud-bottom:hover .controls-hint,
+    .hud.hud-idle .hud-bottom.hud-hovered .controls-hint,
+    .hud.hud-idle .controls-hint:hover,
+    .hud.hud-idle .controls-hint:focus-within {
+      opacity: 1;
+      padding: 5px 12px;
+      background: rgba(6, 10, 16, 0.46);
+      border-color: rgba(255, 255, 255, 0.1);
+      transform: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition-duration: 0.09s;
+    }
+
+    .alert-banner {
+      position: fixed;
+      top: 102px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      pointer-events: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(12, 16, 26, 0.78);
+      border: 1px solid rgba(255, 160, 92, 0.52);
+      color: #ffe5cc;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .alert-banner.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 820px) {
+      .hud {
+        padding: 12px;
+      }
+      .telemetry-card {
+        min-width: 100%;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .mission-card {
+        min-width: 100%;
+      }
+    }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="viewport"></canvas>
+  <div id="thermalVignette" class="thermal-vignette"></div>
+  <div id="shieldVignette" class="shield-vignette"></div>
+  <div id="proxWarning" class="prox-warning"></div>
+  <div id="alertBanner" class="alert-banner"></div>
+
+  <div id="reticleWrap" class="reticle-wrap">
+    <svg class="reticle-svg" viewBox="-160 -110 320 220" aria-hidden="true">
+      <g id="horizonGroup" stroke="rgba(165, 220, 255, 0.58)" stroke-width="1.2" fill="none">
+        <line x1="-88" y1="0" x2="-26" y2="0" />
+        <line x1="26" y1="0" x2="88" y2="0" />
+        <line x1="-42" y1="-28" x2="-18" y2="-28" stroke-dasharray="4 3" />
+        <line x1="18" y1="-28" x2="42" y2="-28" stroke-dasharray="4 3" />
+        <line x1="-42" y1="28" x2="-18" y2="28" stroke-dasharray="4 3" />
+        <line x1="18" y1="28" x2="42" y2="28" stroke-dasharray="4 3" />
+      </g>
+      <g stroke="rgba(91, 227, 176, 0.88)" stroke-width="1.6" fill="none">
+        <circle cx="0" cy="0" r="6" />
+        <line x1="-18" y1="0" x2="-7" y2="0" />
+        <line x1="7" y1="0" x2="18" y2="0" />
+        <line x1="0" y1="-13" x2="0" y2="-7" />
+      </g>
+    </svg>
+  </div>
+
+  <div class="hud">
+    <div class="hud-top">
+      <div class="mission-card">
+        <div class="mission-header">
+          <div class="mission-id">
+            <span class="nasa-dot"></span>
+            <span>NASA // ARES-4 ORBITER</span>
+          </div>
+          <span id="modeBadge" class="mode-badge">ORBITAL AUTO</span>
+        </div>
+        <div class="phase-rail">
+          <button class="phase-btn active" data-phase="1" type="button">1 · Orbit</button>
+          <button class="phase-btn" data-phase="2" type="button">2 · Plasma</button>
+          <button class="phase-btn" data-phase="3" type="button">3 · Transit</button>
+          <button class="phase-btn" data-phase="4" type="button">4 · Solo Cam</button>
+        </div>
+        <div class="phase-status">
+          <span id="phaseDesc">PHASE 1 · HIGH-ORBIT APPROACH &amp; DE-ORBIT BURN</span>
+          <span id="camLabel">CAM: CHASE</span>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="telemetry-card">
+          <div class="t-cell">
+            <span class="t-label">Altitude</span>
+            <span id="tAlt" class="t-val cool">120.0 km</span>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">AGL Surface</span>
+            <span id="tAgl" class="t-val">119.2 km</span>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">Velocity</span>
+            <span id="tVel" class="t-val">3520 m/s</span>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">Mach</span>
+            <span id="tMach" class="t-val cool">M 15.8</span>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">Hull Temp</span>
+            <span id="tTemp" class="t-val">255 K</span>
+            <div class="t-bar"><span id="barTemp"></span></div>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">G-Load</span>
+            <span id="tGload" class="t-val">0.12 G</span>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">Dyn Press q</span>
+            <span id="tDynQ" class="t-val">0.0 kPa</span>
+          </div>
+          <div class="t-cell">
+            <span class="t-label">Throttle</span>
+            <span id="tThr" class="t-val">42%</span>
+            <div class="t-bar"><span id="barThr"></span></div>
+          </div>
+        </div>
+
+        <div id="gesturePip" class="gesture-pip">
+          <video id="gestureVideo" class="gesture-video" muted playsinline></video>
+          <canvas id="gestureCanvas" class="gesture-canvas" width="204" height="118"></canvas>
+          <button id="btnCamSwitch" class="gesture-cam-switch" type="button" title="Switch system camera" aria-label="Switch system camera">📷</button>
+          <span id="gestureStatus" class="gesture-status">OFF</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="timeline-bar">
+        <button id="btnReplay" class="ctrl-btn" type="button">↺ Replay Orbit (R)</button>
+        <button id="btnLoop" class="ctrl-btn active" type="button">⟳ Loop: ON</button>
+        <button id="btnPause" class="ctrl-btn" type="button">❚❚ Pause</button>
+        <button id="btnCam" class="ctrl-btn" type="button">◎ Cam (C)</button>
+        <button id="btnAudio" class="ctrl-btn" type="button">♪ Audio: Off</button>
+        <button id="btnGestures" class="ctrl-btn" type="button">✋ Gestures: OFF</button>
+        <button id="btnHudPin" class="ctrl-btn" type="button">HUD: Auto</button>
+        <div class="scrub-wrap">
+          <input id="timelineScrub" type="range" min="0" max="100" step="0.1" value="0" aria-label="Entry timeline scrub" />
+          <span id="scrubLabel" class="scrub-label">T+00.0s</span>
+        </div>
+      </div>
+      <div id="controlsHint" class="controls-hint">
+        W/S Pitch · A/D Roll · Q/E Yaw · Shift/Ctrl Throttle · Space Boost / Airbrake · C Camera · R Reset Orbit · Pinch Boost / Fist Brake
+      </div>
+    </div>
+  </div>
+
+  <div id="cameraPickerModal" class="cam-picker-backdrop" role="dialog" aria-modal="true" aria-labelledby="camPickerTitle">
+    <div class="cam-picker-card">
+      <div id="camPickerTitle" class="cam-picker-title">SELECT TRACKING CAMERA</div>
+      <div class="cam-picker-sub">Choose your system camera for MediaPipe hand flight control (asked once and saved automatically).</div>
+      <div id="cameraPickerList" class="cam-picker-list"></div>
+      <div class="cam-picker-actions">
+        <button id="btnCamPickerCancel" class="ctrl-btn" type="button">Cancel</button>
+        <button id="btnCamPickerConfirm" class="ctrl-btn active" type="button">Use Selected Camera</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const R_MARS = 620000;
+    const MARS_G = 3.721;
+    const RHO_SURFACE = 0.020;
+    const SCALE_HEIGHT = 11100;
+    const SUN_DIR = new THREE.Vector3(0.84, 0.24, -0.49).normalize();
+    const ENTRY_DURATION = 44.0;
+    const AUTO_LOOP_IDLE_SEC = 16.0;
+    const FIXED_DT = 1.0 / 60.0;
+    const CAM_MODES = ['CHASE', 'WING', 'ORBITAL', 'NOSE'];
+    const WING_HALF_SPAN = 11.2;
+    const ALERT_DURATION_SEC = 3.2;
+    const CLEARANCE = 3.5;
+    const BREACH_VN_THRESHOLD = 175;
+    const BREACH_RESET_SEC = 1.5;
+    const RECOVERY_SEC = 2.2;
+    const IMPACT_COOLDOWN_SEC = 0.55;
+
+    const MATERIAL_TEXTURE_KEYS = [
+      'map',
+      'bumpMap',
+      'roughnessMap',
+      'normalMap',
+      'emissiveMap',
+      'metalnessMap',
+      'alphaMap',
+      'aoMap',
+      'lightMap',
+      'envMap',
+    ];
+
+    function createDisposablesRegistry() {
+      let disposed = false;
+      const rafs = new Map();
+      const timeouts = new Map();
+      const intervals = new Map();
+      const listeners = new Set();
+      const observers = new Set();
+      const geometries = new Set();
+      const materials = new Set();
+      const textures = new Set();
+      const renderers = new Set();
+      const customDisposables = new Set();
+
+      const safeCall = (fn) => {
+        try {
+          fn();
+        } catch {
+          // Isolate disposal errors so remaining resources still clean up.
+        }
+      };
+
+      function requestAnimationFrame(cb) {
+        if (disposed || typeof cb !== 'function') return 0;
+        const hasNativeRaf = typeof globalThis.requestAnimationFrame === 'function';
+        let handle;
+        const wrapped = (ts) => {
+          rafs.delete(handle);
+          if (disposed) return;
+          cb(typeof ts === 'number' ? ts : Date.now());
+        };
+        if (hasNativeRaf) {
+          handle = globalThis.requestAnimationFrame(wrapped);
+          rafs.set(handle, () => {
+            if (typeof globalThis.cancelAnimationFrame === 'function') {
+              safeCall(() => globalThis.cancelAnimationFrame(handle));
+            }
+          });
+        } else {
+          handle = globalThis.setTimeout(() => wrapped(Date.now()), 16);
+          rafs.set(handle, () => safeCall(() => globalThis.clearTimeout(handle)));
+        }
+        return handle;
+      }
+
+      function cancelAnimationFrame(id) {
+        const cancel = rafs.get(id);
+        if (!cancel) return;
+        rafs.delete(id);
+        cancel();
+      }
+
+      function setTimeout(cb, ms) {
+        if (disposed || typeof cb !== 'function') return 0;
+        let id;
+        id = globalThis.setTimeout(() => {
+          timeouts.delete(id);
+          if (disposed) return;
+          cb();
+        }, ms);
+        timeouts.set(id, () => safeCall(() => globalThis.clearTimeout(id)));
+        return id;
+      }
+
+      function clearTimeout(id) {
+        const cancel = timeouts.get(id);
+        if (!cancel) return;
+        timeouts.delete(id);
+        cancel();
+      }
+
+      function setInterval(cb, ms) {
+        if (disposed || typeof cb !== 'function') return 0;
+        const id = globalThis.setInterval(() => {
+          if (disposed) return;
+          cb();
+        }, ms);
+        intervals.set(id, () => safeCall(() => globalThis.clearInterval(id)));
+        return id;
+      }
+
+      function clearInterval(id) {
+        const cancel = intervals.get(id);
+        if (!cancel) return;
+        intervals.delete(id);
+        cancel();
+      }
+
+      function addEventListener(target, type, listener, options) {
+        if (disposed || !target || typeof target.addEventListener !== 'function' || typeof listener !== 'function') {
+          return () => {};
+        }
+        target.addEventListener(type, listener, options);
+        const entry = { target, type, listener, options };
+        listeners.add(entry);
+        return () => {
+          if (!listeners.has(entry)) return;
+          listeners.delete(entry);
+          if (typeof target.removeEventListener === 'function') {
+            safeCall(() => target.removeEventListener(type, listener, options));
+          }
+        };
+      }
+
+      function trackResizeObserver(observer) {
+        if (!observer) return observer;
+        if (disposed) {
+          safeCall(() => observer.disconnect?.());
+          return observer;
+        }
+        observers.add(observer);
+        return observer;
+      }
+
+      function trackGeometry(geo) {
+        if (!geo) return geo;
+        if (disposed) {
+          safeCall(() => geo.dispose?.());
+          return geo;
+        }
+        geometries.add(geo);
+        return geo;
+      }
+
+      function trackTexture(tex) {
+        if (!tex) return tex;
+        if (disposed) {
+          safeCall(() => tex.dispose?.());
+          return tex;
+        }
+        textures.add(tex);
+        return tex;
+      }
+
+      function trackMaterialTextures(mat) {
+        if (!mat || typeof mat !== 'object') return;
+        for (let i = 0; i < MATERIAL_TEXTURE_KEYS.length; i++) {
+          const tex = mat[MATERIAL_TEXTURE_KEYS[i]];
+          if (tex && typeof tex === 'object') {
+            trackTexture(tex);
+          }
+        }
+      }
+
+      function trackMaterial(mat) {
+        if (!mat) return mat;
+        if (Array.isArray(mat)) {
+          for (let i = 0; i < mat.length; i++) trackMaterial(mat[i]);
+          return mat;
+        }
+        trackMaterialTextures(mat);
+        if (disposed) {
+          safeCall(() => mat.dispose?.());
+          return mat;
+        }
+        materials.add(mat);
+        return mat;
+      }
+
+      function trackRenderer(rendererObj) {
+        if (!rendererObj) return rendererObj;
+        if (disposed) {
+          safeCall(() => rendererObj.renderLists?.dispose?.());
+          safeCall(() => rendererObj.dispose?.());
+          return rendererObj;
+        }
+        renderers.add(rendererObj);
+        return rendererObj;
+      }
+
+      function visitObject3D(obj) {
+        if (!obj || typeof obj !== 'object') return;
+        if (obj.geometry) trackGeometry(obj.geometry);
+        if (obj.material) trackMaterial(obj.material);
+        if (obj.shadow && obj.shadow.map) trackTexture(obj.shadow.map);
+      }
+
+      function walkObjectTree(node) {
+        if (!node || typeof node !== 'object') return;
+        visitObject3D(node);
+        if (Array.isArray(node.children)) {
+          for (let i = 0; i < node.children.length; i++) walkObjectTree(node.children[i]);
+        }
+      }
+
+      function trackObject3D(root) {
+        if (!root) return root;
+        if (typeof root.traverse === 'function') {
+          root.traverse((obj) => visitObject3D(obj));
+        } else {
+          walkObjectTree(root);
+        }
+        return root;
+      }
+
+      function trackDisposable(fnOrObj) {
+        if (!fnOrObj) return fnOrObj;
+        const invoke = () => {
+          if (typeof fnOrObj === 'function') safeCall(() => fnOrObj());
+          else if (typeof fnOrObj.dispose === 'function') safeCall(() => fnOrObj.dispose());
+        };
+        if (disposed) {
+          invoke();
+          return fnOrObj;
+        }
+        customDisposables.add(fnOrObj);
+        return fnOrObj;
+      }
+
+      function getStats() {
+        const rafCount = rafs.size;
+        const timerCount = timeouts.size + intervals.size;
+        const listenerCount = listeners.size;
+        const observerCount = observers.size;
+        const geometryCount = geometries.size;
+        const materialCount = materials.size;
+        const textureCount = textures.size;
+        const rendererCount = renderers.size;
+        const customCount = customDisposables.size;
+        return {
+          disposed,
+          rafs: rafCount,
+          timers: timerCount,
+          listeners: listenerCount,
+          observers: observerCount,
+          geometries: geometryCount,
+          materials: materialCount,
+          textures: textureCount,
+          renderers: rendererCount,
+          customDisposables: customCount,
+          totalActive:
+            rafCount +
+            timerCount +
+            listenerCount +
+            observerCount +
+            geometryCount +
+            materialCount +
+            textureCount +
+            rendererCount +
+            customCount,
+        };
+      }
+
+      function isDisposed() {
+        return disposed;
+      }
+
+      function dispose() {
+        if (disposed) return;
+        disposed = true;
+        for (const cancel of Array.from(rafs.values())) safeCall(cancel);
+        rafs.clear();
+        for (const cancel of Array.from(timeouts.values())) safeCall(cancel);
+        timeouts.clear();
+        for (const cancel of Array.from(intervals.values())) safeCall(cancel);
+        intervals.clear();
+        for (const entry of Array.from(listeners)) {
+          if (typeof entry.target?.removeEventListener === 'function') {
+            safeCall(() => entry.target.removeEventListener(entry.type, entry.listener, entry.options));
+          }
+        }
+        listeners.clear();
+        for (const observer of Array.from(observers)) safeCall(() => observer.disconnect?.());
+        observers.clear();
+        for (const geo of Array.from(geometries)) safeCall(() => geo.dispose?.());
+        geometries.clear();
+        for (const tex of Array.from(textures)) safeCall(() => tex.dispose?.());
+        textures.clear();
+        for (const mat of Array.from(materials)) safeCall(() => mat.dispose?.());
+        materials.clear();
+        for (const item of Array.from(customDisposables)) {
+          if (typeof item === 'function') safeCall(() => item());
+          else safeCall(() => item.dispose?.());
+        }
+        customDisposables.clear();
+        for (const rendererObj of Array.from(renderers)) {
+          safeCall(() => rendererObj.renderLists?.dispose?.());
+          safeCall(() => rendererObj.dispose?.());
+        }
+        renderers.clear();
+      }
+
+      return {
+        requestAnimationFrame,
+        cancelAnimationFrame,
+        setTimeout,
+        clearTimeout,
+        setInterval,
+        clearInterval,
+        addEventListener,
+        trackResizeObserver,
+        trackGeometry,
+        trackMaterial,
+        trackTexture,
+        trackRenderer,
+        trackObject3D,
+        trackDisposable,
+        getStats,
+        isDisposed,
+        dispose,
+      };
+    }
+
+    const disposables = createDisposablesRegistry();
+
+    const COLLISION_POINTS = [
+      new THREE.Vector3(0, -0.75, -15.4),
+      new THREE.Vector3(0, -0.95, 0.0),
+      new THREE.Vector3(0, -0.85, 10.6),
+      new THREE.Vector3(-WING_HALF_SPAN, -0.35, 8.8),
+      new THREE.Vector3(WING_HALF_SPAN, -0.35, 8.8),
+    ];
+
+    function fract(x) { return x - Math.floor(x); }
+    function mix(a, b, t) { return a + (b - a) * t; }
+    function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+    function smoothstep(e0, e1, x) {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function hash2(x, y) {
+      let p3x = fract(Math.fround(Math.fround(x) * Math.fround(0.1031)));
+      let p3y = fract(Math.fround(Math.fround(y) * Math.fround(0.1031)));
+      let p3z = p3x;
+      const c33 = Math.fround(33.33);
+      const d = Math.fround(
+        Math.fround(p3x * Math.fround(p3y + c33)) +
+          Math.fround(p3y * Math.fround(p3z + c33)) +
+          Math.fround(p3z * Math.fround(p3x + c33))
+      );
+      p3x = Math.fround(p3x + d);
+      p3y = Math.fround(p3y + d);
+      p3z = Math.fround(p3z + d);
+      return fract(Math.fround(Math.fround(p3x + p3y) * p3z));
+    }
+
+    function valueNoise2(x, y) {
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      const fx = x - ix;
+      const fy = y - iy;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const a = hash2(ix, iy);
+      const b = hash2(ix + 1, iy);
+      const c = hash2(ix, iy + 1);
+      const d = hash2(ix + 1, iy + 1);
+      return mix(mix(a, b, ux), mix(c, d, ux), uy);
+    }
+
+    function fbm4(x, y) {
+      let v = 0;
+      let amp = 0.5;
+      let px = x;
+      let py = y;
+      for (let i = 0; i < 4; i++) {
+        v += amp * valueNoise2(px, py);
+        const nx = px * 1.92 - py * 0.54 + 17.3;
+        const ny = px * 0.54 + py * 1.92 + 31.7;
+        px = nx;
+        py = ny;
+        amp *= 0.5;
+      }
+      return v;
+    }
+
+    function ridgedFbm(x, y) {
+      let sum = 0;
+      let amp = 0.55;
+      let weight = 1.0;
+      let px = x;
+      let py = y;
+      for (let i = 0; i < 4; i++) {
+        let n = 1.0 - Math.abs(valueNoise2(px, py) * 2.0 - 1.0);
+        n = n * n * weight;
+        weight = clamp(n * 1.85, 0.2, 1.0);
+        sum += n * amp;
+        const nx = px * 2.04 + py * 0.36 + 11.4;
+        const ny = -px * 0.36 + py * 2.04 + 23.1;
+        px = nx;
+        py = ny;
+        amp *= 0.48;
+      }
+      return sum;
+    }
+
+    function craterLayerJS(x, z, cellSize, depthScale) {
+      const gx = x / cellSize;
+      const gz = z / cellSize;
+      const ix = Math.floor(gx);
+      const iz = Math.floor(gz);
+      let h = 0;
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const cx = ix + dx;
+          const cz = iz + dz;
+          const seed = hash2(cx * 1.31 + 7.1, cz * 1.73 + 3.9);
+          if (seed < 0.44) continue;
+          const ox = cx + 0.2 + 0.6 * hash2(cx + 19.2, cz + 5.7);
+          const oz = cz + 0.2 + 0.6 * hash2(cx + 2.3, cz + 41.1);
+          const r = 0.14 + 0.29 * hash2(cx + 13.7, cz + 29.4);
+          const d = Math.hypot(gx - ox, gz - oz) / r;
+          if (d < 1.6) {
+            const bowl = d < 1.0 ? (Math.pow(d, 2.2) - 1.0) : 0.0;
+            const rim = Math.exp(-Math.pow((d - 1.01) / 0.14, 2.0)) * 0.30;
+            const peak = d < 0.24 ? (1.0 - d / 0.24) * 0.18 * smoothstep(0.22, 0.36, r) : 0.0;
+            h += (bowl + rim + peak) * depthScale * r;
+          }
+        }
+      }
+      return h;
+    }
+
+    function marsHeightJS(x, z) {
+      const wx = fbm4(x * 0.000045 + 3.1, z * 0.000045 + 7.4) - 0.5;
+      const wz = fbm4(x * 0.000045 + 11.7, z * 0.000045 + 2.3) - 0.5;
+      const px = x + wx * 4200.0;
+      const pz = z + wz * 4200.0;
+
+      const macro = fbm4(px * 0.000018, pz * 0.000018) * 1900.0;
+      const ridges = ridgedFbm(px * 0.000085, pz * 0.000085) * 1850.0;
+      const mesasRaw = fbm4(px * 0.00024 + 4.1, pz * 0.00024 - 2.3);
+      const mesas = Math.floor(mesasRaw * 5.0) * 105.0 + smoothstep(0.42, 0.70, fract(mesasRaw * 5.0)) * 105.0;
+
+      const chasmCenter = Math.sin(z * 0.000038) * 11500.0 + Math.sin(z * 0.00011) * 3200.0;
+      const distChasm = Math.abs(x - chasmCenter);
+      const chasmWidth = 6400.0 + fbm4(z * 0.00009, x * 0.00009) * 3800.0;
+      const wallLin = smoothstep(chasmWidth * 0.32, chasmWidth, distChasm);
+      const chasmWall = (Math.floor(wallLin * 4.0) + smoothstep(0.35, 0.72, fract(wallLin * 4.0))) / 4.0;
+      const chasmCarve = -(1.0 - chasmWall) * 2850.0;
+
+      const branchCenter = chasmCenter + Math.sin(z * 0.00008 + 1.4) * 14000.0 + 13500.0;
+      const branchLin = smoothstep(1250.0, 4400.0, Math.abs(x - branchCenter));
+      const branchWall = (Math.floor(branchLin * 3.0) + smoothstep(0.36, 0.74, fract(branchLin * 3.0))) / 3.0;
+      const branchCarve = -(1.0 - branchWall) * 1350.0;
+
+      const faultCenter = chasmCenter - 14200.0 + Math.cos(z * 0.000075) * 4800.0;
+      const faultWall = smoothstep(900.0, 3100.0, Math.abs(x - faultCenter));
+      const faultCarve = -(1.0 - faultWall) * 920.0;
+
+      const craters =
+        craterLayerJS(x, z, 28000.0, 1650.0) +
+        craterLayerJS(x, z, 6500.0, 580.0) +
+        craterLayerJS(x, z, 1400.0, 145.0);
+
+      const detail = (fbm4(px * 0.0018, pz * 0.0018) - 0.5) * 155.0;
+      return macro + ridges + mesas + chasmCarve + branchCarve + faultCarve + craters + detail;
+    }
+
+    function getTerrainNormalJS(x, z) {
+      const eps = 4.0;
+      const hL = marsHeightJS(x - eps, z);
+      const hR = marsHeightJS(x + eps, z);
+      const hD = marsHeightJS(x, z - eps);
+      const hU = marsHeightJS(x, z + eps);
+      return new THREE.Vector3(hL - hR, 2.0 * eps, hD - hU).normalize();
+    }
+
+    function getMarsDensity(altMeters) {
+      return RHO_SURFACE * Math.exp(-Math.max(0, altMeters) / SCALE_HEIGHT);
+    }
+
+    function getMarsSoundSpeed(altMeters) {
+      return 244.0 - 0.00055 * Math.min(Math.max(0, altMeters), 70000.0);
+    }
+
+    const MARS_NOISE_GLSL = `
+      float hash2(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      float valueNoise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        float a = hash2(i);
+        float b = hash2(i + vec2(1.0, 0.0));
+        float c = hash2(i + vec2(0.0, 1.0));
+        float d = hash2(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+      }
+
+      float fbm4(vec2 p) {
+        float v = 0.0;
+        float amp = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += amp * valueNoise2(p);
+          p = vec2(p.x * 1.92 - p.y * 0.54 + 17.3, p.x * 0.54 + p.y * 1.92 + 31.7);
+          amp *= 0.5;
+        }
+        return v;
+      }
+
+      float ridgedFbm(vec2 p) {
+        float sum = 0.0;
+        float amp = 0.55;
+        float weight = 1.0;
+        for (int i = 0; i < 4; i++) {
+          float n = 1.0 - abs(valueNoise2(p) * 2.0 - 1.0);
+          n = n * n * weight;
+          weight = clamp(n * 1.85, 0.2, 1.0);
+          sum += n * amp;
+          p = vec2(p.x * 2.04 + p.y * 0.36 + 11.4, -p.x * 0.36 + p.y * 2.04 + 23.1);
+          amp *= 0.48;
+        }
+        return sum;
+      }
+
+      float craterLayer(vec2 p, float cellSize, float depthScale) {
+        vec2 g = p / cellSize;
+        vec2 i = floor(g);
+        float h = 0.0;
+        for (int dz = -1; dz <= 1; dz++) {
+          for (int dx = -1; dx <= 1; dx++) {
+            vec2 c = i + vec2(float(dx), float(dz));
+            float seed = hash2(c * vec2(1.31, 1.73) + vec2(7.1, 3.9));
+            if (seed < 0.44) continue;
+            vec2 o = c + vec2(
+              0.2 + 0.6 * hash2(c + vec2(19.2, 5.7)),
+              0.2 + 0.6 * hash2(c + vec2(2.3, 41.1))
+            );
+            float r = 0.14 + 0.29 * hash2(c + vec2(13.7, 29.4));
+            float d = length(g - o) / r;
+            if (d < 1.6) {
+              float bowl = d < 1.0 ? (pow(d, 2.2) - 1.0) : 0.0;
+              float rim = exp(-pow((d - 1.01) / 0.14, 2.0)) * 0.30;
+              float peak = d < 0.24 ? (1.0 - d / 0.24) * 0.18 * smoothstep(0.22, 0.36, r) : 0.0;
+              h += (bowl + rim + peak) * depthScale * r;
+            }
+          }
+        }
+        return h;
+      }
+
+      float marsHeight(vec2 p) {
+        float wx = fbm4(p * 0.000045 + vec2(3.1, 7.4)) - 0.5;
+        float wz = fbm4(p * 0.000045 + vec2(11.7, 2.3)) - 0.5;
+        vec2 pw = p + vec2(wx, wz) * 4200.0;
+
+        float macro = fbm4(pw * 0.000018) * 1900.0;
+        float ridges = ridgedFbm(pw * 0.000085) * 1850.0;
+        float mesasRaw = fbm4(pw * 0.00024 + vec2(4.1, -2.3));
+        float mesas = floor(mesasRaw * 5.0) * 105.0 + smoothstep(0.42, 0.70, fract(mesasRaw * 5.0)) * 105.0;
+
+        float chasmCenter = sin(p.y * 0.000038) * 11500.0 + sin(p.y * 0.00011) * 3200.0;
+        float distChasm = abs(p.x - chasmCenter);
+        float chasmWidth = 6400.0 + fbm4(vec2(p.y, p.x) * 0.00009) * 3800.0;
+        float wallLin = smoothstep(chasmWidth * 0.32, chasmWidth, distChasm);
+        float chasmWall = (floor(wallLin * 4.0) + smoothstep(0.35, 0.72, fract(wallLin * 4.0))) / 4.0;
+        float chasmCarve = -(1.0 - chasmWall) * 2850.0;
+
+        float branchCenter = chasmCenter + sin(p.y * 0.00008 + 1.4) * 14000.0 + 13500.0;
+        float branchLin = smoothstep(1250.0, 4400.0, abs(p.x - branchCenter));
+        float branchWall = (floor(branchLin * 3.0) + smoothstep(0.36, 0.74, fract(branchLin * 3.0))) / 3.0;
+        float branchCarve = -(1.0 - branchWall) * 1350.0;
+
+        float faultCenter = chasmCenter - 14200.0 + cos(p.y * 0.000075) * 4800.0;
+        float faultWall = smoothstep(900.0, 3100.0, abs(p.x - faultCenter));
+        float faultCarve = -(1.0 - faultWall) * 920.0;
+
+        float craters =
+          craterLayer(p, 28000.0, 1650.0) +
+          craterLayer(p, 6500.0, 580.0) +
+          craterLayer(p, 1400.0, 145.0);
+
+        float detail = (fbm4(pw * 0.0018) - 0.5) * 155.0;
+        return macro + ridges + mesas + chasmCarve + branchCarve + faultCarve + craters + detail;
+      }
+    `;
+
+    function buildClipmapRingGeometry(gridCount, step, hasInnerHole) {
+      const half = gridCount / 2;
+      const innerHalf = hasInnerHole ? Math.floor(gridCount / 6) - 1 : -1;
+      const positions = [];
+      const uvs = [];
+      const skirts = [];
+      const indices = [];
+
+      const stride = gridCount + 1;
+      for (let j = 0; j <= gridCount; j++) {
+        for (let i = 0; i <= gridCount; i++) {
+          const gx = i - half;
+          const gz = j - half;
+          positions.push(gx * step, 0, gz * step);
+          uvs.push(i / gridCount, j / gridCount);
+          const isOuterEdge = i === 0 || j === 0 || i === gridCount || j === gridCount;
+          skirts.push(isOuterEdge ? 1.0 : 0.0);
+        }
+      }
+
+      for (let j = 0; j < gridCount; j++) {
+        for (let i = 0; i < gridCount; i++) {
+          if (hasInnerHole) {
+            const cx = i + 0.5 - half;
+            const cz = j + 0.5 - half;
+            if (Math.abs(cx) < innerHalf && Math.abs(cz) < innerHalf) {
+              continue;
+            }
+          }
+          const a = j * stride + i;
+          const b = a + 1;
+          const c = (j + 1) * stride + i;
+          const d = c + 1;
+          indices.push(a, c, b);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('aSkirt', new THREE.Float32BufferAttribute(skirts, 1));
+      geo.setIndex(indices);
+      geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 2500000);
+      return geo;
+    }
+
+    function createHullTextureSet() {
+      const size = 2048;
+      const colCanvas = document.createElement('canvas');
+      colCanvas.width = size;
+      colCanvas.height = size;
+      const ctx = colCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = size;
+      bumpCanvas.height = size;
+      const bCtx = bumpCanvas.getContext('2d');
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = size;
+      roughCanvas.height = size;
+      const rCtx = roughCanvas.getContext('2d');
+
+      ctx.fillStyle = '#e5e7eb';
+      ctx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#c8c8c8';
+      bCtx.fillRect(0, 0, size, size);
+      rCtx.fillStyle = '#7a7a7a';
+      rCtx.fillRect(0, 0, size, size);
+
+      const tileW = 44;
+      const tileH = 34;
+      for (let y = 0; y < size; y += tileH) {
+        const rowIdx = Math.floor(y / tileH);
+        const offset = (rowIdx % 2) * (tileW * 0.5);
+        for (let x = -tileW; x < size + tileW; x += tileW) {
+          const n = hash2(x * 0.13 + rowIdx, y * 0.19);
+          const warm = Math.round(hash2(x * 0.41, y * 0.37) * 14);
+          const base = Math.round(212 + n * 28);
+          ctx.fillStyle = `rgb(${Math.min(255, base + warm)}, ${Math.min(255, base + Math.floor(warm * 0.5))}, ${base - 4})`;
+          ctx.fillRect(x + offset + 1, y + 1, tileW - 2, tileH - 2);
+
+          ctx.strokeStyle = 'rgba(38, 42, 48, 0.28)';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(x + offset, y, tileW, tileH);
+
+          bCtx.fillStyle = `rgb(${175 + Math.round(n * 35)}, ${175 + Math.round(n * 35)}, ${175 + Math.round(n * 35)})`;
+          bCtx.fillRect(x + offset + 2, y + 2, tileW - 4, tileH - 4);
+          bCtx.strokeStyle = '#343434';
+          bCtx.lineWidth = 2;
+          bCtx.strokeRect(x + offset, y, tileW, tileH);
+
+          const rv = Math.round(98 + n * 42);
+          rCtx.fillStyle = `rgb(${rv}, ${rv}, ${rv})`;
+          rCtx.fillRect(x + offset + 1, y + 1, tileW - 2, tileH - 2);
+        }
+      }
+
+      const scorchGrad = ctx.createLinearGradient(0, 0, 0, size);
+      scorchGrad.addColorStop(0.0, 'rgba(62, 42, 30, 0.42)');
+      scorchGrad.addColorStop(0.28, 'rgba(84, 56, 38, 0.18)');
+      scorchGrad.addColorStop(0.76, 'rgba(42, 34, 32, 0.08)');
+      scorchGrad.addColorStop(1.0, 'rgba(26, 24, 28, 0.32)');
+      ctx.fillStyle = scorchGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 110; i++) {
+        const sx = hash2(i, 4.7) * size;
+        const sy = hash2(i, 9.2) * size * 0.65;
+        const len = 140 + hash2(i, 15.1) * 420;
+        ctx.strokeStyle = `rgba(64, 42, 28, ${0.08 + hash2(i, 11.4) * 0.16})`;
+        ctx.lineWidth = 2 + hash2(i, 21.3) * 7;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + (hash2(i, 3.1) - 0.5) * 28, sy + len);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#171a22';
+      ctx.fillRect(0, 0, 355, size);
+      ctx.fillRect(size - 355, 0, 355, size);
+
+      ctx.strokeStyle = 'rgba(28, 34, 44, 0.58)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.68);
+      ctx.lineTo(size, size * 0.68);
+      ctx.stroke();
+
+      rCtx.fillStyle = '#d4d4d4';
+      rCtx.fillRect(0, 0, 355, size);
+      rCtx.fillRect(size - 355, 0, 355, size);
+
+      ctx.strokeStyle = 'rgba(28, 36, 46, 0.48)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(size * 0.39, size * 0.28, size * 0.22, size * 0.44);
+      ctx.beginPath();
+      ctx.moveTo(size * 0.5, size * 0.28);
+      ctx.lineTo(size * 0.5, size * 0.72);
+      ctx.stroke();
+
+      bCtx.strokeStyle = '#181818';
+      bCtx.lineWidth = 6;
+      bCtx.strokeRect(size * 0.39, size * 0.28, size * 0.22, size * 0.44);
+
+      const drawNasaMeatball = (cx, cy, r) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = '#0b3d91';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+        ctx.lineWidth = Math.max(2, r * 0.055);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.28, r * 0.42, -0.35, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fc3d21';
+        ctx.lineWidth = Math.max(3, r * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.85, r * 0.52);
+        ctx.lineTo(-r * 0.12, -r * 0.65);
+        ctx.lineTo(r * 0.72, r * 0.22);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.round(r * 0.48)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('NASA', 0, 2);
+        ctx.restore();
+      };
+
+      const drawUsFlag = (x, y, w, h) => {
+        ctx.save();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#b91c1c';
+        for (let s = 0; s < 7; s += 2) {
+          ctx.fillRect(x, y + (s * h) / 7, w, h / 7);
+        }
+        ctx.fillStyle = '#1e3a8a';
+        ctx.fillRect(x, y, w * 0.42, (h * 4) / 7);
+        ctx.strokeStyle = 'rgba(20, 26, 36, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+        ctx.restore();
+      };
+
+      const drawFlankIdentity = (cx, cy, rotRad) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rotRad);
+
+        ctx.fillStyle = '#252f3d';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('NASA', -115, -56);
+
+        drawNasaMeatball(-145, 4, 42);
+
+        ctx.fillStyle = '#131924';
+        ctx.font = 'bold 68px ui-monospace, Menlo, Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ARES-4', -85, 4);
+
+        drawUsFlag(182, -20, 72, 42);
+        ctx.restore();
+      };
+
+      drawFlankIdentity(545, size * 0.52, Math.PI * 0.5);
+      drawFlankIdentity(size - 545, size * 0.52, -Math.PI * 0.5);
+
+      const map = new THREE.CanvasTexture(colCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      roughnessMap.anisotropy = 4;
+
+      return { map, bumpMap, roughnessMap };
+    }
+
+    function createWingInsigniaTexture() {
+      const size = 256;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size * 0.5;
+      const cy = size * 0.5;
+      const r = size * 0.36;
+
+      ctx.fillStyle = '#0b3d91';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 1.24, r * 0.38, -0.35, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fc3d21';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.85, cy + r * 0.48);
+      ctx.lineTo(cx - r * 0.1, cy - r * 0.62);
+      ctx.lineTo(cx + r * 0.7, cy + r * 0.22);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('NASA', cx, cy + 2);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createHeatShieldTextureSet() {
+      const size = 1024;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+
+      const bc = document.createElement('canvas');
+      bc.width = size;
+      bc.height = size;
+      const bCtx = bc.getContext('2d');
+
+      ctx.fillStyle = '#14171d';
+      ctx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#555555';
+      bCtx.fillRect(0, 0, size, size);
+
+      for (let y = 0; y < size; y += 20) {
+        const offset = ((y / 20) % 2) * 14;
+        for (let x = -28; x < size + 28; x += 28) {
+          const n = hash2(x * 0.37, y * 0.51);
+          const shade = 18 + Math.floor(n * 18);
+          const warm = Math.floor(n * 5);
+          ctx.fillStyle = `rgb(${shade + warm}, ${shade + 1}, ${shade + 4})`;
+          ctx.fillRect(x + offset + 1, y + 1, 26, 18);
+
+          const bv = 135 + Math.floor(n * 55);
+          bCtx.fillStyle = `rgb(${bv}, ${bv}, ${bv})`;
+          bCtx.fillRect(x + offset + 2, y + 2, 24, 16);
+        }
+      }
+
+      const map = new THREE.CanvasTexture(c);
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(3, 4);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(bc);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(3, 4);
+
+      return { map, bumpMap };
+    }
+
+    function createSolarPanelTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#0e1b38';
+      ctx.fillRect(0, 0, size, size);
+
+      const cols = 3;
+      const rows = 2;
+      const pad = 10;
+      const cw = (size - pad * (cols + 1)) / cols;
+      const ch = (size - pad * (rows + 1)) / rows;
+
+      for (let r = 0; r < rows; r++) {
+        for (let q = 0; q < cols; q++) {
+          const bx = pad + q * (cw + pad);
+          const by = pad + r * (ch + pad);
+          ctx.fillStyle = '#142a57';
+          ctx.fillRect(bx, by, cw, ch);
+
+          ctx.strokeStyle = 'rgba(182, 206, 238, 0.35)';
+          ctx.lineWidth = 1.5;
+          for (let gx = bx + 20; gx < bx + cw; gx += 22) {
+            ctx.beginPath();
+            ctx.moveTo(gx, by);
+            ctx.lineTo(gx, by + ch);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(220, 184, 102, 0.72)';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(bx, by, cw, ch);
+        }
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function buildLoftedFuselageGeometry() {
+      const segZ = 30;
+      const segRing = 40;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= segZ; i++) {
+        const v = i / segZ;
+        const z = mix(-12.8, 10.8, v);
+
+        const noseTaper = smoothstep(0.0, 0.34, v);
+        const halfW = mix(1.38, 3.05, noseTaper) * (1.0 - 0.08 * smoothstep(0.82, 1.0, v));
+        const topH = mix(1.05, 2.38, smoothstep(0.0, 0.36, v)) * (1.0 - 0.10 * smoothstep(0.82, 1.0, v));
+        const botH = mix(0.68, 0.96, smoothstep(0.0, 0.28, v));
+        const yShift = mix(-0.08, 0.08, smoothstep(0.0, 0.4, v));
+
+        for (let j = 0; j <= segRing; j++) {
+          const u = j / segRing;
+          const a = u * Math.PI * 2 - Math.PI * 0.5;
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+
+          const x = Math.sign(ca) * Math.pow(Math.abs(ca), 0.74) * halfW;
+          const y = (sa >= 0 ? Math.pow(sa, 0.92) * topH : -Math.pow(-sa, 0.44) * botH) + yShift;
+
+          positions.push(x, y, z);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = segRing + 1;
+      for (let i = 0; i < segZ; i++) {
+        for (let j = 0; j < segRing; j++) {
+          const a = i * stride + j;
+          const b = a + 1;
+          const c = (i + 1) * stride + j;
+          const d = c + 1;
+          indices.push(a, b, c);
+          indices.push(b, d, c);
+        }
+      }
+
+      const aftCenterIdx = positions.length / 3;
+      positions.push(0, 0.1, 10.8);
+      uvs.push(0.5, 1.0);
+      const lastRow = segZ * stride;
+      for (let j = 0; j < segRing; j++) {
+        indices.push(lastRow + j, lastRow + j + 1, aftCenterIdx);
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildNoseCapGeometry() {
+      const segZ = 14;
+      const segRing = 40;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let i = 0; i <= segZ; i++) {
+        const v = i / segZ;
+        const z = mix(-15.7, -12.55, v);
+        const rFactor = Math.pow(Math.sin(v * Math.PI * 0.5), 0.62);
+        const halfW = 1.42 * rFactor + 0.08;
+        const topH = 1.08 * rFactor + 0.06;
+        const botH = 0.72 * rFactor + 0.06;
+        const yShift = mix(-0.18, -0.08, v);
+
+        for (let j = 0; j <= segRing; j++) {
+          const u = j / segRing;
+          const a = u * Math.PI * 2 - Math.PI * 0.5;
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          const x = Math.sign(ca) * Math.pow(Math.abs(ca), 0.78) * halfW;
+          const y = (sa >= 0 ? Math.pow(sa, 0.90) * topH : -Math.pow(-sa, 0.48) * botH) + yShift;
+          positions.push(x, y, z);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = segRing + 1;
+      for (let i = 0; i < segZ; i++) {
+        for (let j = 0; j < segRing; j++) {
+          const a = i * stride + j;
+          const b = a + 1;
+          const c = (i + 1) * stride + j;
+          const d = c + 1;
+          indices.push(a, b, c);
+          indices.push(b, d, c);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildBowShockGeometry() {
+      const segU = 38;
+      const segV = 20;
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+
+      for (let iv = 0; iv <= segV; iv++) {
+        const v = iv / segV;
+        const zApex = mix(-16.15, -8.4, v);
+        const zTipAft = mix(6.8, 12.2, v);
+        const spanAtV = mix(WING_HALF_SPAN + 0.42, WING_HALF_SPAN + 1.15, v);
+        const yApex = mix(-0.22, -1.25, Math.sin(v * Math.PI * 0.7));
+
+        for (let iu = 0; iu <= segU; iu++) {
+          const u = iu / segU;
+          const s = (u - 0.5) * 2.0;
+          const absS = Math.abs(s);
+
+          const x = s * spanAtV;
+          const z = mix(zApex, zTipAft, Math.pow(absS, 1.38));
+          const cup = Math.pow(absS, 1.75) * 0.95 - (1.0 - absS) * 0.38;
+          const y = yApex + cup + smoothstep(0.88, 1.0, absS) * 0.72;
+
+          positions.push(x, y, z);
+          uvs.push(u, v);
+        }
+      }
+
+      const stride = segU + 1;
+      for (let iv = 0; iv < segV; iv++) {
+        for (let iu = 0; iu < segU; iu++) {
+          const a = iv * stride + iu;
+          const b = a + 1;
+          const c = (iv + 1) * stride + iu;
+          const d = c + 1;
+          indices.push(a, c, b);
+          indices.push(b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function buildPlasmaRibbonsGeometry() {
+      const ribbonSpecs = [
+        { sign: -1, x0: 1.6, x1: 4.8, z0: -14.8, z1: 22.0, y0: 0.4, y1: 3.1, w: 2.2 },
+        { sign: 1, x0: 1.6, x1: 4.8, z0: -14.8, z1: 22.0, y0: 0.4, y1: 3.1, w: 2.2 },
+        { sign: -1, x0: 3.6, x1: 8.6, z0: -3.5, z1: 26.0, y0: -0.2, y1: 2.0, w: 2.8 },
+        { sign: 1, x0: 3.6, x1: 8.6, z0: -3.5, z1: 26.0, y0: -0.2, y1: 2.0, w: 2.8 },
+        { sign: -1, x0: WING_HALF_SPAN, x1: WING_HALF_SPAN + 3.2, z0: 6.5, z1: 29.0, y0: -0.3, y1: 1.5, w: 2.6 },
+        { sign: 1, x0: WING_HALF_SPAN, x1: WING_HALF_SPAN + 3.2, z0: 6.5, z1: 29.0, y0: -0.3, y1: 1.5, w: 2.6 },
+      ];
+
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const segLen = 22;
+
+      ribbonSpecs.forEach((spec) => {
+        const baseVertex = positions.length / 3;
+        for (let i = 0; i <= segLen; i++) {
+          const v = i / segLen;
+          const z = mix(spec.z0, spec.z1, v);
+          const cx = spec.sign * mix(spec.x0, spec.x1, Math.pow(v, 0.85));
+          const cy = mix(spec.y0, spec.y1, v) + Math.sin(v * Math.PI) * 0.45;
+          const halfSpan = mix(spec.w * 0.35, spec.w, v);
+
+          positions.push(cx - halfSpan * 0.5, cy - halfSpan * 0.35, z);
+          uvs.push(0.0, v);
+
+          positions.push(cx + halfSpan * 0.5, cy + halfSpan * 0.35, z);
+          uvs.push(1.0, v);
+        }
+
+        for (let i = 0; i < segLen; i++) {
+          const a = baseVertex + i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          indices.push(a, c, b);
+          indices.push(b, c, d);
+        }
+      });
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // =========================================================================
+    // MEDIAPIPE ONE-EURO HAND GESTURE FLIGHT CONTROLLER (STANDALONE)
+    // =========================================================================
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17],
+    ];
+
+    class OneEuroFilter1D {
+      constructor({ minCutoff = 1.35, beta = 0.045, dCutoff = 1.0 } = {}) {
+        this.minCutoff = minCutoff;
+        this.beta = beta;
+        this.dCutoff = dCutoff;
+        this.xPrev = null;
+        this.dxPrev = 0;
+        this.tPrev = null;
+      }
+      static alpha(cutoff, dt) {
+        const tau = 1 / (2 * Math.PI * Math.max(0.01, cutoff));
+        return 1 / (1 + tau / Math.max(0.001, dt));
+      }
+      reset() {
+        this.xPrev = null;
+        this.dxPrev = 0;
+        this.tPrev = null;
+      }
+      filter(value, timestampMs) {
+        if (this.xPrev === null || this.tPrev === null) {
+          this.xPrev = value;
+          this.tPrev = timestampMs;
+          return value;
+        }
+        const dt = Math.max(0.004, Math.min(0.1, (timestampMs - this.tPrev) / 1000));
+        const dx = (value - this.xPrev) / dt;
+        const aD = OneEuroFilter1D.alpha(this.dCutoff, dt);
+        const dxHat = aD * dx + (1 - aD) * this.dxPrev;
+        const cutoff = this.minCutoff + this.beta * Math.abs(dxHat);
+        const aX = OneEuroFilter1D.alpha(cutoff, dt);
+        const xHat = aX * value + (1 - aX) * this.xPrev;
+        this.xPrev = xHat;
+        this.dxPrev = dxHat;
+        this.tPrev = timestampMs;
+        return xHat;
+      }
+    }
+
+    function applyDeadzone(val, dz) {
+      if (Math.abs(val) <= dz) return 0;
+      const sign = val > 0 ? 1 : -1;
+      return sign * clamp((Math.abs(val) - dz) / Math.max(0.05, 1 - dz), 0, 1);
+    }
+    function dist2(a, b) {
+      return Math.hypot((a?.x || 0) - (b?.x || 0), (a?.y || 0) - (b?.y || 0));
+    }
+    function isFingerExt(lm, tip, pip, mcp, palmSize) {
+      const wrist = lm[0];
+      if (!wrist || !lm[tip] || !lm[pip]) return false;
+      const wp = dist2(wrist, lm[pip]);
+      const wt = dist2(wrist, lm[tip]);
+      if (wp >= 0.02) {
+        const rad = wt > wp + Math.max(0.018, palmSize * 0.12);
+        if (lm[mcp] && dist2(wrist, lm[mcp]) >= 0.02) {
+          return rad || (dist2(lm[mcp], lm[tip]) > dist2(lm[mcp], lm[pip]) * 1.18 && wt > wp);
+        }
+        return rad;
+      }
+      return lm[tip].y < lm[pip].y - 0.018;
+    }
+
+    const gestureState = {
+      pitchFilter: new OneEuroFilter1D({ minCutoff: 1.35, beta: 0.045, dCutoff: 1.0 }),
+      rollFilter: new OneEuroFilter1D({ minCutoff: 1.35, beta: 0.045, dCutoff: 1.0 }),
+      yawFilter: new OneEuroFilter1D({ minCutoff: 1.35, beta: 0.045, dCutoff: 1.0 }),
+      boostActive: false,
+      fistFrames: 0,
+      airbrakeActive: false,
+    };
+
+    function extractFlightGestureControls(landmarks, nowMs) {
+      if (!Array.isArray(landmarks) || landmarks.length < 21) return null;
+      const wrist = landmarks[0];
+      const indexMcp = landmarks[5];
+      const middleMcp = landmarks[9];
+      const pinkyMcp = landmarks[17];
+      const palmSize = Math.max(dist2(wrist, middleMcp), dist2(indexMcp, pinkyMcp), 0.08);
+
+      const indexExt = isFingerExt(landmarks, 8, 6, 5, palmSize);
+      const middleExt = isFingerExt(landmarks, 12, 10, 9, palmSize);
+      const ringExt = isFingerExt(landmarks, 16, 14, 13, palmSize);
+      const pinkyExt = isFingerExt(landmarks, 20, 18, 17, palmSize);
+      const extCount = [indexExt, middleExt, ringExt, pinkyExt].filter(Boolean).length;
+
+      const palmElev = (0.50 - middleMcp.y) * 2.2;
+      const tiltY = clamp(((wrist.y - middleMcp.y) / palmSize - 0.72) * 1.4, -0.5, 0.5);
+      const pitch = clamp(gestureState.pitchFilter.filter(applyDeadzone(clamp(palmElev * 0.78 + tiltY * 0.45, -1, 1), 0.09), nowMs), -1, 1);
+
+      const mirrorDx = (1 - pinkyMcp.x) - (1 - indexMcp.x);
+      const dy = pinkyMcp.y - indexMcp.y;
+      const rawAngle = Math.atan2(dy, Math.abs(mirrorDx) > 0.02 ? mirrorDx : 0.02 * (mirrorDx >= 0 ? 1 : -1));
+      const roll = clamp(gestureState.rollFilter.filter(applyDeadzone(clamp(rawAngle / 0.85, -1, 1), 0.12), nowMs), -1, 1);
+
+      const mirrorPalmX = 1 - middleMcp.x;
+      const yaw = clamp(gestureState.yawFilter.filter(applyDeadzone(clamp((0.50 - mirrorPalmX) * 2.2, -1, 1), 0.14), nowMs), -1, 1);
+
+      const pinchRatio = dist2(landmarks[4], landmarks[8]) / palmSize;
+      const nonIndexCurled = !middleExt && !ringExt && !pinkyExt;
+      gestureState.boostActive = gestureState.boostActive
+        ? pinchRatio < 0.42
+        : pinchRatio < 0.30 && (nonIndexCurled || pinchRatio < 0.24);
+      const boost = gestureState.boostActive;
+
+      const fistNow = extCount === 0 && !boost;
+      gestureState.fistFrames = fistNow ? Math.min(4, gestureState.fistFrames + 1) : Math.max(0, gestureState.fistFrames - 1);
+      gestureState.airbrakeActive = gestureState.fistFrames >= 2;
+      const airbrake = gestureState.airbrakeActive;
+
+      const gestureLabel = boost
+        ? 'BOOST BURN'
+        : airbrake
+          ? 'AIRBRAKE'
+          : Math.abs(roll) > 0.15 || Math.abs(pitch) > 0.15 || Math.abs(yaw) > 0.15
+            ? 'FLIGHT ACTIVE'
+            : 'LEVEL HOLD';
+
+      return { active: true, pitch, roll, yaw, boost, airbrake, pinching: boost, gestureLabel, updatedAt: Date.now() };
+    }
+
+    function drawHandSkeleton(ctx, landmarks, width, height, { boost = false, airbrake = false } = {}) {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+      if (!landmarks) return;
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = boost ? '#ff9c3b' : airbrake ? '#ff5b42' : '#5be3b0';
+      ctx.beginPath();
+      for (let i = 0; i < HAND_CONNECTIONS.length; i++) {
+        const [aIdx, bIdx] = HAND_CONNECTIONS[i];
+        const a = landmarks[aIdx];
+        const b = landmarks[bIdx];
+        if (!a || !b) continue;
+        ctx.moveTo((1 - a.x) * width, a.y * height);
+        ctx.lineTo((1 - b.x) * width, b.y * height);
+      }
+      ctx.stroke();
+      ctx.fillStyle = boost ? '#fff0c2' : airbrake ? '#ffd2ca' : '#cfe8ff';
+      for (let i = 0; i < landmarks.length; i++) {
+        const lm = landmarks[i];
+        if (!lm) continue;
+        ctx.beginPath();
+        ctx.arc((1 - lm.x) * width, lm.y * height, i === 4 || i === 8 ? 3.2 : 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // =========================================================================
+    // SCENE, RENDERER & LIGHTING
+    // =========================================================================
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      logarithmicDepthBuffer: true,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020408);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 2600000);
+
+    const sunLight = new THREE.DirectionalLight(0xfff0da, 4.2);
+    sunLight.position.copy(SUN_DIR).multiplyScalar(5000);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -24;
+    sunLight.shadow.camera.right = 24;
+    sunLight.shadow.camera.top = 24;
+    sunLight.shadow.camera.bottom = -24;
+    sunLight.shadow.camera.near = 100;
+    sunLight.shadow.camera.far = 10000;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.04;
+    scene.add(sunLight);
+
+    const rimFillLight = new THREE.DirectionalLight(0x6fa6df, 0.52);
+    rimFillLight.position.copy(SUN_DIR).multiplyScalar(-2400).add(new THREE.Vector3(0, 600, 0));
+    scene.add(rimFillLight);
+
+    const marsBounceLight = new THREE.HemisphereLight(0x7fb2e6, 0xb85935, 0.48);
+    scene.add(marsBounceLight);
+
+    const plasmaLight = new THREE.PointLight(0xff722b, 0, 150, 1.5);
+    scene.add(plasmaLight);
+
+    // Starfield
+    const starCount = 3600;
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const starSize = new Float32Array(starCount);
+    const starPalette = [
+      new THREE.Color(0xffffff),
+      new THREE.Color(0xdbeafe),
+      new THREE.Color(0xffe7c7),
+      new THREE.Color(0xbcd8ff),
+    ];
+    for (let i = 0; i < starCount; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = 2 * Math.PI * u;
+      let phi = Math.acos(2 * v - 1);
+      if (i < 1000) {
+        phi = Math.PI * 0.5 + (Math.random() - 0.5) * 0.42;
+      }
+      const r = 1850000;
+      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPos[i * 3 + 1] = r * Math.cos(phi);
+      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      const col = starPalette[Math.floor(Math.random() * starPalette.length)];
+      const bright = 0.42 + Math.pow(Math.random(), 2.5) * 0.58;
+      starCol[i * 3] = col.r * bright;
+      starCol[i * 3 + 1] = col.g * bright;
+      starCol[i * 3 + 2] = col.b * bright;
+      starSize[i] = 1.1 + Math.pow(Math.random(), 3.2) * 3.5;
+    }
+
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uFade: { value: 1.0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        attribute float aSize;
+        varying vec3 vColor;
+        uniform float uPixelRatio;
+        void main() {
+          vColor = color;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          gl_PointSize = aSize * uPixelRatio;
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying vec3 vColor;
+        uniform float uFade;
+        void main() {
+          vec2 c = gl_PointCoord - vec2(0.5);
+          float d = length(c);
+          if (d > 0.5) discard;
+          float alpha = smoothstep(0.5, 0.05, d) * uFade;
+          gl_FragColor = vec4(vColor, alpha);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      blending: THREE.AdditiveBlending,
+    });
+    const starfield = new THREE.Points(starGeo, starMat);
+    starfield.frustumCulled = false;
+    starfield.renderOrder = -20;
+    scene.add(starfield);
+
+    // Orbital Mars Base Sphere with Valles Marineris scar & Tharsis calderas
+    const planetBaseGeo = new THREE.SphereGeometry(R_MARS - 6500, 128, 96);
+    const planetBaseMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uSunDir: { value: SUN_DIR.clone() },
+        uShipXZ: { value: new THREE.Vector2(0, 0) },
+        uPlanetCenter: { value: new THREE.Vector3(0, -(R_MARS + 120000), 0) },
+        uLowAltMix: { value: 0.0 },
+      },
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        varying vec3 vWorldPos;
+        varying vec3 vSphereNorm;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vSphereNorm = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        uniform vec3 uSunDir;
+        uniform vec2 uShipXZ;
+        uniform float uLowAltMix;
+        varying vec3 vWorldPos;
+        varying vec3 vSphereNorm;
+
+        ${MARS_NOISE_GLSL}
+
+        void main() {
+          vec3 N = normalize(vSphereNorm);
+          float lon = atan(N.x, N.z);
+          float lat = asin(clamp(N.y, -0.999, 0.999));
+          vec2 sampleCoord = vec2(lon, lat) * 460000.0 + uShipXZ * 0.45;
+          float macro = fbm4(sampleCoord * 0.000016);
+          float ridges = ridgedFbm(sampleCoord * 0.000062);
+
+          float scarCurve = sin(lon * 2.5 + 0.4) * 0.05;
+          float scarDist = abs(lat - 0.12 + scarCurve);
+          float megaScar = exp(-pow(scarDist / 0.042, 2.0)) * smoothstep(0.28, 0.72, fbm4(sampleCoord * 0.00003));
+          float caldera = smoothstep(0.055, 0.015, length(vec2(lon + 0.35, lat - 0.34))) * 0.55;
+
+          vec3 rust = vec3(0.74, 0.34, 0.19);
+          vec3 ochre = vec3(0.86, 0.52, 0.31);
+          vec3 basalt = vec3(0.24, 0.11, 0.08);
+
+          vec3 albedo = mix(rust, ochre, smoothstep(0.26, 0.76, macro));
+          albedo = mix(albedo, basalt, smoothstep(0.54, 0.9, ridges) * 0.48);
+          albedo = mix(albedo, basalt * 0.78, clamp(megaScar * 0.75 + caldera * 0.4, 0.0, 0.85));
+
+          float ndotl = dot(N, uSunDir);
+          float diffuse = max(0.0, ndotl) * 1.42 + smoothstep(-0.14, 0.25, ndotl) * 0.04;
+          vec3 col = albedo * vec3(1.0, 0.91, 0.80) * diffuse;
+
+          vec3 viewDir = normalize(cameraPosition - vWorldPos);
+          float limb = pow(1.0 - max(0.0, dot(N, viewDir)), 3.4);
+          vec3 limbCol = mix(vec3(0.92, 0.68, 0.52), vec3(0.72, 0.86, 1.0), smoothstep(0.45, 0.95, limb));
+          float limbAmt = clamp(limb * 0.82 * (1.0 - uLowAltMix), 0.0, 0.88) * smoothstep(-0.16, 0.2, ndotl);
+          col = mix(col, limbCol, limbAmt);
+
+          gl_FragColor = vec4(col, 1.0);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+    });
+    const planetBaseMesh = new THREE.Mesh(planetBaseGeo, planetBaseMat);
+    planetBaseMesh.frustumCulled = false;
+    planetBaseMesh.renderOrder = -2;
+    scene.add(planetBaseMesh);
+
+    // Curved Martian 9-Ring GeoClipmap Terrain
+    const terrainUniforms = {
+      uShipXZ: { value: new THREE.Vector2(0, 0) },
+      uShipAlt: { value: 120000 },
+      uPlanetRadius: { value: R_MARS },
+      uSunDir: { value: SUN_DIR.clone() },
+      uLowAltMix: { value: 0.0 },
+    };
+    const terrainRings = [];
+    const ringGroup = new THREE.Group();
+    scene.add(ringGroup);
+
+    const RING_GRID = 96;
+    const RING_STEPS = [14, 34, 84, 210, 520, 1320, 3400, 8800, 22500];
+
+    for (let k = 0; k < RING_STEPS.length; k++) {
+      const step = RING_STEPS[k];
+      const isOuterRing = k === RING_STEPS.length - 1;
+      const outerExtent = (RING_GRID * 0.5) * step;
+      const geo = buildClipmapRingGeometry(RING_GRID, step, k > 0);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: {
+          ...terrainUniforms,
+          uRingSnap: { value: new THREE.Vector2(0, 0) },
+          uStep: { value: step },
+          uRingIndex: { value: k },
+          uIsOuterRing: { value: isOuterRing ? 1.0 : 0.0 },
+          uOuterExtent: { value: outerExtent },
+        },
+        vertexShader: `
+          #include <common>
+          #include <logdepthbuf_pars_vertex>
+          attribute float aSkirt;
+          uniform vec2 uShipXZ;
+          uniform vec2 uRingSnap;
+          uniform float uShipAlt;
+          uniform float uPlanetRadius;
+          uniform float uStep;
+          uniform float uRingIndex;
+
+          varying vec2 vWorldXZ;
+          varying float vHeight;
+          varying vec3 vLocalPos;
+          varying float vCamDist;
+          varying float vTheta;
+          varying vec2 vLocalRingXZ;
+
+          ${MARS_NOISE_GLSL}
+
+          void main() {
+            vec2 worldXZ = uRingSnap + position.xz;
+            float terrainH = marsHeight(worldXZ);
+            float skirtDrop = aSkirt * uStep * 0.36 + uRingIndex * 0.35;
+            float hFinal = terrainH - skirtDrop;
+
+            vec2 relXZ = worldXZ - uShipXZ;
+            float rDist = length(relXZ);
+            float theta = rDist / uPlanetRadius;
+            float rad = uPlanetRadius + hFinal;
+            vec2 dir = rDist > 0.001 ? relXZ / rDist : vec2(0.0);
+
+            vec3 curvedPos = vec3(
+              dir.x * rad * sin(theta),
+              rad * cos(theta) - (uPlanetRadius + uShipAlt),
+              dir.y * rad * sin(theta)
+            );
+
+            vWorldXZ = worldXZ;
+            vHeight = terrainH;
+            vLocalPos = curvedPos;
+            vTheta = theta;
+            vLocalRingXZ = position.xz;
+
+            vec4 mvPosition = modelViewMatrix * vec4(curvedPos, 1.0);
+            vCamDist = -mvPosition.z;
+            gl_Position = projectionMatrix * mvPosition;
+            #include <logdepthbuf_vertex>
+          }
+        `,
+        fragmentShader: `
+          #include <common>
+          #include <logdepthbuf_pars_fragment>
+          uniform vec3 uSunDir;
+          uniform float uShipAlt;
+          uniform float uPlanetRadius;
+          uniform float uLowAltMix;
+          uniform vec2 uShipXZ;
+          uniform float uIsOuterRing;
+          uniform float uOuterExtent;
+
+          varying vec2 vWorldXZ;
+          varying float vHeight;
+          varying vec3 vLocalPos;
+          varying float vCamDist;
+          varying float vTheta;
+          varying vec2 vLocalRingXZ;
+
+          ${MARS_NOISE_GLSL}
+
+          void main() {
+            float ringAlpha = 1.0;
+            if (uIsOuterRing > 0.5) {
+              float radialNorm = max(abs(vLocalRingXZ.x), abs(vLocalRingXZ.y)) / max(1.0, uOuterExtent);
+              ringAlpha = 1.0 - smoothstep(0.82, 0.99, radialNorm);
+              if (ringAlpha < 0.01) discard;
+            }
+
+            float eps = clamp(vCamDist * 0.0019, 2.0, 380.0);
+            float hL = marsHeight(vWorldXZ - vec2(eps, 0.0));
+            float hR = marsHeight(vWorldXZ + vec2(eps, 0.0));
+            float hD = marsHeight(vWorldXZ - vec2(0.0, eps));
+            float hU = marsHeight(vWorldXZ + vec2(0.0, eps));
+
+            vec3 flatNormal = normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
+
+            vec2 relXZ = vWorldXZ - uShipXZ;
+            float rDist = length(relXZ);
+            vec2 radialDir = rDist > 0.001 ? relXZ / rDist : vec2(0.0);
+            vec3 sphereUp = normalize(vec3(
+              radialDir.x * sin(vTheta),
+              cos(vTheta),
+              radialDir.y * sin(vTheta)
+            ));
+
+            vec3 east = normalize(cross(vec3(0.0, 0.0, 1.0), sphereUp) + vec3(0.0001, 0.0, 0.0));
+            vec3 north = normalize(cross(sphereUp, east));
+            vec3 normal = normalize(sphereUp * flatNormal.y + east * flatNormal.x + north * flatNormal.z);
+
+            float micro1 = fbm4(vWorldXZ * 0.018);
+            float micro2 = valueNoise2(vWorldXZ * 0.18);
+            float microGradX = valueNoise2(vWorldXZ * 0.032 + vec2(0.25, 0.0)) - valueNoise2(vWorldXZ * 0.032 - vec2(0.25, 0.0));
+            float microGradZ = valueNoise2(vWorldXZ * 0.032 + vec2(0.0, 0.25)) - valueNoise2(vWorldXZ * 0.032 - vec2(0.0, 0.25));
+            float detailFade = 1.0 - smoothstep(3500.0, 42000.0, vCamDist);
+            normal = normalize(normal + (east * microGradX + north * microGradZ) * (0.58 * detailFade));
+
+            float slope = 1.0 - clamp(flatNormal.y, 0.0, 1.0);
+            float strataWave = sin(vHeight * 0.062 + fbm4(vWorldXZ * 0.0022) * 5.2) * 0.5 + 0.5;
+            float broadTint = fbm4(vWorldXZ * 0.000045 + vec2(9.2, 3.4));
+            float ripples = sin((vWorldXZ.x * 0.45 + vWorldXZ.y * 0.85) * 0.16 + micro1 * 4.0) * 0.5 + 0.5;
+
+            vec3 terracottaRust = vec3(0.78, 0.38, 0.21);
+            vec3 warmOchre      = vec3(0.88, 0.56, 0.36);
+            vec3 fracturedBasalt = vec3(0.22, 0.11, 0.08);
+            vec3 cliffStrataTan = vec3(0.86, 0.57, 0.37);
+            vec3 valleySand     = vec3(0.68, 0.37, 0.22);
+
+            vec3 plateauCol = mix(terracottaRust, warmOchre, smoothstep(0.24, 0.78, broadTint));
+            plateauCol = mix(plateauCol, fracturedBasalt, smoothstep(0.68, 0.94, fbm4(vWorldXZ * 0.00012)) * 0.45);
+
+            vec3 valleyFloorCol = mix(valleySand, warmOchre * 0.9, ripples * 0.45);
+            vec3 flatCol = mix(valleyFloorCol, plateauCol, smoothstep(-520.0, 420.0, vHeight));
+
+            vec3 cliffCol = mix(fracturedBasalt, cliffStrataTan, pow(strataWave, 1.35) * 0.70);
+            cliffCol = mix(cliffCol, fracturedBasalt * 0.82, smoothstep(0.55, 0.92, micro2) * 0.38);
+
+            vec3 albedo = mix(flatCol, cliffCol, smoothstep(0.10, 0.38, slope));
+            albedo = mix(albedo, warmOchre * 1.08, smoothstep(1400.0, 2900.0, vHeight) * 0.32);
+            float canyonAO = smoothstep(-2500.0, 950.0, vHeight);
+            albedo *= mix(0.62, 1.05, canyonAO);
+            albedo *= 0.86 + 0.28 * micro1;
+
+            float terrainShadow = 1.0;
+            if (vCamDist < 82000.0) {
+              vec2 sunStepXZ = normalize(uSunDir.xz);
+              float sunSlope = uSunDir.y / max(0.08, length(uSunDir.xz));
+              float stepBase = clamp(vCamDist * 0.014, 24.0, 320.0);
+              int maxSteps = vCamDist < 42000.0 ? 4 : 2;
+              for (int si = 1; si <= 4; si++) {
+                if (si > maxSteps) break;
+                float d = stepBase * float(si) * float(si);
+                float hOcc = marsHeight(vWorldXZ + sunStepXZ * d);
+                float excess = hOcc - (vHeight + d * sunSlope);
+                terrainShadow = min(terrainShadow, 1.0 - smoothstep(-8.0, 72.0, excess) * 0.86);
+              }
+            }
+
+            float ndotl = dot(normal, uSunDir);
+            float sunPlanet = dot(sphereUp, uSunDir);
+            float planetShadow = smoothstep(-0.12, 0.16, sunPlanet);
+            float diffuse = max(0.0, ndotl) * planetShadow * terrainShadow;
+            float ambient = mix(0.04, 0.18, uLowAltMix) * mix(0.30, 1.0, planetShadow);
+
+            vec3 sunColor = vec3(1.0, 0.91, 0.80);
+            vec3 skyFill = mix(vec3(0.42, 0.60, 0.85), vec3(0.76, 0.44, 0.28), uLowAltMix);
+            vec3 color = albedo * (sunColor * diffuse * 1.62 + skyFill * ambient);
+
+            vec3 viewDir = normalize(cameraPosition - vLocalPos);
+            float fresnel = pow(1.0 - max(0.0, dot(normal, viewDir)), 3.6);
+            color += vec3(0.84, 0.50, 0.32) * fresnel * 0.11 * planetShadow;
+
+            float sunForward = clamp(max(0.0, dot(-viewDir, uSunDir)) * 0.62 + 0.28, 0.0, 1.0);
+            float nearMask = smoothstep(3800.0, 6200.0, vCamDist);
+            float midBand = smoothstep(4500.0, 42000.0, vCamDist);
+            float farBand = smoothstep(36000.0, 145000.0, vCamDist);
+
+            vec3 butterscotchMie = mix(vec3(0.74, 0.42, 0.24), vec3(0.86, 0.57, 0.36), sunForward);
+            float midMieAmt = clamp(nearMask * (0.14 + 0.56 * midBand) * uLowAltMix, 0.0, 0.62);
+
+            float limbScatter = pow(1.0 - max(0.0, dot(sphereUp, viewDir)), 3.2);
+            vec3 orbitalHazeCol = mix(vec3(0.86, 0.56, 0.37), vec3(0.48, 0.72, 0.95), clamp(limbScatter * 1.2, 0.0, 1.0));
+            float orbitalFog = clamp((limbScatter * 0.72 + farBand * 0.22) * (1.0 - uLowAltMix * 0.65), 0.0, 0.76) * planetShadow;
+
+            color = mix(color, butterscotchMie, midMieAmt);
+            color = mix(color, orbitalHazeCol, orbitalFog);
+
+            gl_FragColor = vec4(color, ringAlpha);
+            #include <logdepthbuf_fragment>
+          }
+        `,
+        transparent: isOuterRing,
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.frustumCulled = false;
+      mesh.receiveShadow = true;
+      ringGroup.add(mesh);
+      terrainRings.push({ mesh, step, mat, geo });
+    }
+
+    // Volumetric Atmosphere Shell
+    const ATMOS_HEIGHT = 115000.0;
+    const atmosGeo = new THREE.SphereGeometry(R_MARS + ATMOS_HEIGHT, 112, 72);
+    const atmosMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uPlanetCenter: { value: new THREE.Vector3(0, -(R_MARS + 120000), 0) },
+        uPlanetRadius: { value: R_MARS },
+        uAtmosRadius: { value: R_MARS + ATMOS_HEIGHT },
+        uSunDir: { value: SUN_DIR.clone() },
+        uLowAltMix: { value: 0.0 },
+      },
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        varying vec3 vWorldPos;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          gl_Position = projectionMatrix * viewMatrix * wp;
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        uniform vec3 uPlanetCenter;
+        uniform float uPlanetRadius;
+        uniform float uAtmosRadius;
+        uniform vec3 uSunDir;
+        uniform float uLowAltMix;
+        varying vec3 vWorldPos;
+
+        vec2 raySphere(vec3 ro, vec3 rd, vec3 center, float radius) {
+          vec3 oc = ro - center;
+          float b = dot(oc, rd);
+          float c = dot(oc, oc) - radius * radius;
+          float h = b * b - c;
+          if (h < 0.0) return vec2(-1.0);
+          h = sqrt(h);
+          return vec2(-b - h, -b + h);
+        }
+
+        void main() {
+          vec3 ro = cameraPosition;
+          vec3 rd = normalize(vWorldPos - ro);
+
+          vec2 hitAtmos = raySphere(ro, rd, uPlanetCenter, uAtmosRadius);
+          if (hitAtmos.y < 0.0) discard;
+
+          vec2 hitPlanet = raySphere(ro, rd, uPlanetCenter, uPlanetRadius - 6500.0);
+          float tStart = max(0.0, hitAtmos.x);
+          float tEnd = hitPlanet.x > 0.0 ? min(hitAtmos.y, hitPlanet.x) : hitAtmos.y;
+          if (tEnd <= tStart) discard;
+
+          float stepLen = (tEnd - tStart) / 8.0;
+          float opticalRayleigh = 0.0;
+          float opticalMie = 0.0;
+
+          for (int i = 0; i < 8; i++) {
+            float t = tStart + (float(i) + 0.5) * stepLen;
+            vec3 pos = ro + rd * t;
+            vec3 fromCenter = pos - uPlanetCenter;
+            float alt = max(0.0, length(fromCenter) - uPlanetRadius);
+            float dRay = exp(-alt / 22000.0);
+            float dMie = exp(-alt / 9500.0);
+            float sunAngle = smoothstep(-0.22, 0.25, dot(normalize(fromCenter), uSunDir));
+            opticalRayleigh += dRay * stepLen * 0.0000105 * sunAngle;
+            opticalMie += dMie * stepLen * 0.0000135 * sunAngle;
+          }
+
+          float mu = dot(rd, uSunDir);
+          float phaseRay = 0.75 * (1.0 + mu * mu);
+          float g = 0.72;
+          float phaseMie = (1.0 - g * g) / pow(max(0.05, 1.0 + g * g - 2.0 * g * mu), 1.5) * 0.22;
+
+          vec3 rayColor = vec3(0.56, 0.78, 1.0) * opticalRayleigh * (0.9 + 0.4 * phaseRay);
+          vec3 mieColor = vec3(0.92, 0.62, 0.40) * opticalMie * (0.75 + phaseMie);
+
+          float rayScale = mix(1.0, 0.16, uLowAltMix);
+          vec3 scatter = (rayColor * 1.48 + mieColor * 1.15) * rayScale;
+          scatter = 1.0 - exp(-scatter * 1.45);
+
+          float upDot = dot(rd, normalize(ro - uPlanetCenter));
+          float horBand = exp(-pow(max(0.0, upDot + 0.04) * 5.8, 1.35));
+          vec3 lowSky = mix(vec3(0.07, 0.13, 0.25), vec3(0.76, 0.44, 0.25), horBand);
+          float lowSkyAlpha = uLowAltMix * smoothstep(-0.22, 0.02, upDot) * 0.88;
+
+          vec3 finalCol = mix(scatter, clamp(lowSky + scatter * 0.28, 0.0, 0.88), uLowAltMix);
+          float orbAlpha = clamp(max(scatter.r, scatter.b) * 1.35, 0.0, 0.90);
+          float alpha = mix(orbAlpha, max(lowSkyAlpha, orbAlpha * 0.65), uLowAltMix);
+          if (alpha < 0.003) discard;
+          gl_FragColor = vec4(finalCol, alpha);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    const atmosMesh = new THREE.Mesh(atmosGeo, atmosMat);
+    atmosMesh.frustumCulled = false;
+    atmosMesh.renderOrder = 4;
+    scene.add(atmosMesh);
+
+    // =========================================================================
+    // TAILLESS SHUTTLE/LIFTING-BODY ARES-4 ORBITER
+    // =========================================================================
+    const shipRoot = new THREE.Group();
+    scene.add(shipRoot);
+
+    const hullTexSet = createHullTextureSet();
+    const shieldTexSet = createHeatShieldTextureSet();
+    const solarTex = createSolarPanelTexture();
+    const wingDecalTex = createWingInsigniaTexture();
+
+    const whiteHullMat = new THREE.MeshStandardMaterial({
+      map: hullTexSet.map,
+      bumpMap: hullTexSet.bumpMap,
+      bumpScale: 0.038,
+      roughnessMap: hullTexSet.roughnessMap,
+      roughness: 0.46,
+      metalness: 0.18,
+      emissive: new THREE.Color(0xff5c1c),
+      emissiveIntensity: 0,
+    });
+
+    const cleanWhiteWingMat = new THREE.MeshStandardMaterial({
+      color: 0xe3e6ec,
+      bumpMap: hullTexSet.bumpMap,
+      bumpScale: 0.026,
+      roughness: 0.48,
+      metalness: 0.16,
+    });
+
+    const carbonCoolColor = new THREE.Color(0x7a1204);
+    const carbonHotColor = new THREE.Color(0xff5518);
+    const darkCarbonMat = new THREE.MeshStandardMaterial({
+      map: shieldTexSet.map,
+      bumpMap: shieldTexSet.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.72,
+      metalness: 0.22,
+      emissive: new THREE.Color(0x7a1204),
+      emissiveIntensity: 0,
+    });
+
+    const alloyMat = new THREE.MeshStandardMaterial({
+      color: 0x384150,
+      roughness: 0.34,
+      metalness: 0.82,
+    });
+
+    const solarPanelMat = new THREE.MeshStandardMaterial({
+      map: solarTex,
+      roughness: 0.22,
+      metalness: 0.65,
+    });
+
+    const wingDecalMat = new THREE.MeshStandardMaterial({
+      map: wingDecalTex,
+      transparent: true,
+      roughness: 0.42,
+      metalness: 0.1,
+    });
+
+    const canopyGlassMat = new THREE.MeshPhysicalMaterial({
+      color: 0x07101e,
+      emissive: 0x0e1d30,
+      emissiveIntensity: 0.28,
+      roughness: 0.06,
+      metalness: 0.90,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.04,
+    });
+
+    const fuselageGeo = buildLoftedFuselageGeometry();
+    const fuselage = new THREE.Mesh(fuselageGeo, whiteHullMat);
+    fuselage.castShadow = true;
+    fuselage.receiveShadow = true;
+    shipRoot.add(fuselage);
+
+    const noseGeo = buildNoseCapGeometry();
+    const nose = new THREE.Mesh(noseGeo, darkCarbonMat);
+    nose.castShadow = true;
+    nose.receiveShadow = true;
+    shipRoot.add(nose);
+
+    const belly = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.38, 22.6), darkCarbonMat);
+    belly.position.set(0, -0.82, -1.0);
+    belly.castShadow = true;
+    belly.receiveShadow = true;
+    shipRoot.add(belly);
+
+    const cockpitFrame = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.68, 1.9, 24, 1, false, -Math.PI * 0.38, Math.PI * 0.76), alloyMat);
+    cockpitFrame.rotation.x = Math.PI * 0.34;
+    cockpitFrame.scale.set(1.06, 0.72, 1.0);
+    cockpitFrame.position.set(0, 0.92, -10.3);
+    shipRoot.add(cockpitFrame);
+
+    [-0.78, -0.26, 0.26, 0.78].forEach((px, idx) => {
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.78), canopyGlassMat);
+      const yaw = -px * 0.52;
+      pane.position.set(px * 0.98, 1.15 - Math.abs(px) * 0.14, -10.55 + Math.abs(px) * 0.35);
+      pane.rotation.set(0.55, yaw, 0);
+      shipRoot.add(pane);
+      if (idx < 3) {
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.84), alloyMat);
+        mullion.position.set((px + 0.26) * 0.98, 1.16 - Math.abs(px + 0.26) * 0.14, -10.55 + Math.abs(px + 0.26) * 0.35);
+        mullion.rotation.set(0.55, -(px + 0.26) * 0.52, 0);
+        shipRoot.add(mullion);
+      }
+    });
+
+    const aftPlate = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.55, 0.45, 24), alloyMat);
+    aftPlate.rotation.x = Math.PI * 0.5;
+    aftPlate.scale.set(1.18, 1.0, 0.82);
+    aftPlate.position.set(0, 0.08, 10.65);
+    shipRoot.add(aftPlate);
+
+    [-1.36, 1.36].forEach((ox) => {
+      const podGroup = new THREE.Group();
+      const podBodyGeo = new THREE.CylinderGeometry(0.62, 0.76, 5.6, 20);
+      podBodyGeo.rotateX(Math.PI * 0.5);
+      const podBody = new THREE.Mesh(podBodyGeo, cleanWhiteWingMat);
+      podBody.castShadow = true;
+      podBody.receiveShadow = true;
+      podGroup.add(podBody);
+
+      const podNose = new THREE.Mesh(new THREE.SphereGeometry(0.62, 16, 12), darkCarbonMat);
+      podNose.scale.set(1.0, 1.0, 1.45);
+      podNose.position.set(0, 0, -2.8);
+      podGroup.add(podNose);
+
+      const podCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.36, 18), alloyMat);
+      podCollar.rotation.x = Math.PI * 0.5;
+      podCollar.position.set(0, 0, 2.85);
+      podGroup.add(podCollar);
+
+      const omsBell = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 0.65, 14), alloyMat);
+      omsBell.rotation.x = Math.PI * 0.5;
+      omsBell.position.set(0, 0, 3.25);
+      podGroup.add(omsBell);
+
+      podGroup.position.set(ox, 1.62, 7.6);
+      shipRoot.add(podGroup);
+    });
+
+    function buildDeltaWing(sideSign) {
+      const group = new THREE.Group();
+      const rootX = sideSign * 1.45;
+      const tipX = sideSign * WING_HALF_SPAN;
+      const shape = new THREE.Shape();
+      shape.moveTo(rootX, 3.8);
+      shape.lineTo(sideSign * 4.4, -0.4);
+      shape.lineTo(tipX, -7.4);
+      shape.lineTo(tipX, -10.4);
+      shape.lineTo(rootX, -10.45);
+      shape.closePath();
+
+      const extrude = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.42,
+        bevelEnabled: true,
+        bevelThickness: 0.13,
+        bevelSize: 0.15,
+        bevelSegments: 2,
+      });
+      extrude.rotateX(-Math.PI * 0.5);
+      const wingMesh = new THREE.Mesh(extrude, cleanWhiteWingMat);
+      wingMesh.position.set(0, -0.52, 0);
+      wingMesh.castShadow = true;
+      wingMesh.receiveShadow = true;
+      group.add(wingMesh);
+
+      const pStart = new THREE.Vector3(sideSign * 4.35, -0.30, 0.4);
+      const pEnd = new THREE.Vector3(tipX, -0.30, 7.4);
+      const leVec = new THREE.Vector3().subVectors(pEnd, pStart);
+      const leMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, leVec.length() + 0.25), darkCarbonMat);
+      leMesh.position.copy(pStart).add(pEnd).multiplyScalar(0.5);
+      leMesh.rotation.y = Math.atan2(leVec.x, leVec.z);
+      leMesh.castShadow = true;
+      group.add(leMesh);
+
+      const sStart = new THREE.Vector3(sideSign * 1.7, -0.30, -3.75);
+      const sEnd = new THREE.Vector3(sideSign * 4.38, -0.30, 0.4);
+      const sVec = new THREE.Vector3().subVectors(sEnd, sStart);
+      const strakeLe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, sVec.length() + 0.25), darkCarbonMat);
+      strakeLe.position.copy(sStart).add(sEnd).multiplyScalar(0.5);
+      strakeLe.rotation.y = Math.atan2(sVec.x, sVec.z);
+      strakeLe.castShadow = true;
+      group.add(strakeLe);
+
+      const finPivot = new THREE.Group();
+      finPivot.position.set(sideSign * (WING_HALF_SPAN - 0.14), -0.34, 0);
+      finPivot.rotation.z = sideSign * -0.28;
+
+      const finShape = new THREE.Shape();
+      finShape.moveTo(7.4, -0.22);
+      finShape.lineTo(10.45, -0.22);
+      finShape.lineTo(11.55, 2.85);
+      finShape.lineTo(9.85, 2.85);
+      finShape.closePath();
+
+      const finGeo = new THREE.ExtrudeGeometry(finShape, {
+        depth: 0.28,
+        bevelEnabled: true,
+        bevelThickness: 0.06,
+        bevelSize: 0.06,
+        bevelSegments: 2,
+      });
+      finGeo.rotateY(-Math.PI * 0.5);
+      finGeo.translate(0.14, 0, 0);
+      const fin = new THREE.Mesh(finGeo, cleanWhiteWingMat);
+      fin.castShadow = true;
+      fin.receiveShadow = true;
+      finPivot.add(fin);
+
+      const fStart = new THREE.Vector3(0, -0.14, 7.4);
+      const fEnd = new THREE.Vector3(0, 2.85, 9.85);
+      const fVec = new THREE.Vector3().subVectors(fEnd, fStart);
+      const finLe = new THREE.Mesh(new THREE.BoxGeometry(0.34, fVec.length() + 0.15, 0.34), darkCarbonMat);
+      finLe.position.copy(fStart).add(fEnd).multiplyScalar(0.5);
+      finLe.rotation.x = Math.atan2(fVec.z, fVec.y);
+      finPivot.add(finLe);
+
+      const fillet = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 3.35, 12), alloyMat);
+      fillet.rotation.x = Math.PI * 0.5;
+      fillet.position.set(0, -0.08, 8.92);
+      finPivot.add(fillet);
+      group.add(finPivot);
+
+      const solarMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.2), solarPanelMat);
+      solarMesh.rotation.x = -Math.PI * 0.5;
+      solarMesh.position.set(sideSign * 5.4, 0.08, 6.9);
+      solarMesh.receiveShadow = true;
+      group.add(solarMesh);
+
+      const wingDecal = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), wingDecalMat);
+      wingDecal.rotation.x = -Math.PI * 0.5;
+      wingDecal.position.set(sideSign * 8.6, 0.09, 8.4);
+      group.add(wingDecal);
+
+      const elevonPivot = new THREE.Group();
+      elevonPivot.position.set(sideSign * 6.2, -0.32, 10.45);
+      const elevon = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.22, 1.25), darkCarbonMat);
+      elevon.position.set(0, 0, 0.58);
+      elevon.castShadow = true;
+      elevonPivot.add(elevon);
+      group.add(elevonPivot);
+
+      return { group, elevonPivot };
+    }
+
+    const leftWing = buildDeltaWing(-1);
+    const rightWing = buildDeltaWing(1);
+    shipRoot.add(leftWing.group, rightWing.group);
+
+    // 3-Nozzle Triangular Main Engine Cluster & Volumetric Mach-Diamond Exhaust Plumes
+    const plumeUniforms = {
+      uTime: { value: 0 },
+      uThrottle: { value: 0.4 },
+      uBoost: { value: 0.0 },
+    };
+    const plumeMat = new THREE.ShaderMaterial({
+      uniforms: plumeUniforms,
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        varying vec2 vUv;
+        varying vec3 vNormalDir;
+        varying vec3 vViewDir;
+        uniform float uTime;
+        uniform float uThrottle;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float flutter = sin(uTime * 54.0 + p.z * 2.4) * 0.07 * (1.0 - uv.y) * uThrottle;
+          p.x += flutter;
+          p.y += cos(uTime * 48.0 + p.z * 2.1) * 0.07 * (1.0 - uv.y) * uThrottle;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vNormalDir = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying vec2 vUv;
+        varying vec3 vNormalDir;
+        varying vec3 vViewDir;
+        uniform float uTime;
+        uniform float uThrottle;
+        uniform float uBoost;
+        void main() {
+          float axial = clamp(vUv.y, 0.0, 1.0);
+          float core = pow(abs(dot(normalize(vNormalDir), normalize(vViewDir))), 0.65);
+
+          float shockWave = pow(max(0.0, sin((1.0 - axial) * 26.0 - uTime * 22.0)), 4.0);
+          float diamonds = 0.68 + 0.65 * shockWave;
+          float boostMult = 1.0 + uBoost * 0.65;
+
+          float alpha = pow(axial, 1.45) * core * diamonds * clamp(uThrottle * 1.3 * boostMult, 0.0, 1.5);
+          vec3 violetTail = vec3(0.62, 0.40, 0.94);
+          vec3 fieryOrange = vec3(1.0, 0.56, 0.14);
+          vec3 whiteHot = vec3(1.0, 0.96, 0.82);
+
+          vec3 col = mix(violetTail, fieryOrange, clamp(axial * 1.2 + shockWave * 0.35, 0.0, 1.0));
+          col = mix(col, whiteHot, clamp(pow(axial, 2.0) * core + shockWave * axial * 0.72, 0.0, 1.0));
+          if (alpha < 0.01) discard;
+          gl_FragColor = vec4(col * (1.85 + uBoost * 0.75), clamp(alpha, 0.0, 0.96));
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const bellPoints = [
+      new THREE.Vector2(0.46, 0.0),
+      new THREE.Vector2(0.58, 0.55),
+      new THREE.Vector2(0.76, 1.25),
+      new THREE.Vector2(0.86, 1.95),
+      new THREE.Vector2(0.82, 2.0),
+    ];
+    const bellGeo = new THREE.LatheGeometry(bellPoints, 24);
+    bellGeo.rotateX(Math.PI * 0.5);
+
+    const enginePlumes = [];
+    const nozzleCoords = [
+      [0, 0.48, 10.85],
+      [-1.18, -0.58, 10.95],
+      [1.18, -0.58, 10.95],
+    ];
+
+    nozzleCoords.forEach(([xOff, yOff, zOff]) => {
+      const nozzle = new THREE.Mesh(bellGeo, alloyMat);
+      nozzle.position.set(xOff, yOff, zOff);
+      nozzle.castShadow = true;
+      shipRoot.add(nozzle);
+
+      const coreGlow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.68, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfff0c4 })
+      );
+      coreGlow.position.set(xOff, yOff, zOff + 1.85);
+      shipRoot.add(coreGlow);
+
+      const plumeGeo = new THREE.ConeGeometry(0.90, 17.5, 24, 14, true);
+      plumeGeo.rotateX(Math.PI * 0.5);
+      plumeGeo.translate(0, 0, 8.75);
+      const plume = new THREE.Mesh(plumeGeo, plumeMat);
+      plume.position.set(xOff, yOff, zOff + 1.88);
+      shipRoot.add(plume);
+      enginePlumes.push({ plume, coreGlow });
+    });
+
+    const rcsMat = new THREE.MeshBasicMaterial({
+      color: 0xdbeeff,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const rcsGeo = new THREE.ConeGeometry(0.18, 2.4, 8);
+    const rcsJets = {
+      pitchDown: new THREE.Mesh(rcsGeo, rcsMat.clone()),
+      pitchUp: new THREE.Mesh(rcsGeo, rcsMat.clone()),
+      rollLeft: new THREE.Mesh(rcsGeo, rcsMat.clone()),
+      rollRight: new THREE.Mesh(rcsGeo, rcsMat.clone()),
+      retroPort: new THREE.Mesh(rcsGeo, rcsMat.clone()),
+      retroStbd: new THREE.Mesh(rcsGeo, rcsMat.clone()),
+    };
+    rcsJets.pitchDown.position.set(0, 0.95, -12.4);
+    rcsJets.pitchUp.position.set(0, -0.95, -12.4);
+    rcsJets.pitchUp.rotation.x = Math.PI;
+    rcsJets.rollLeft.position.set(WING_HALF_SPAN - 0.5, 0.2, 8.2);
+    rcsJets.rollRight.position.set(-(WING_HALF_SPAN - 0.5), 0.2, 8.2);
+    rcsJets.retroPort.position.set(-1.35, 0.1, -11.8);
+    rcsJets.retroPort.rotation.x = -Math.PI * 0.5;
+    rcsJets.retroStbd.position.set(1.35, 0.1, -11.8);
+    rcsJets.retroStbd.rotation.x = -Math.PI * 0.5;
+    Object.values(rcsJets).forEach((m) => shipRoot.add(m));
+
+    // Layer 1: Tight Conformal Bow-Shock Plasma Sheath
+    const plasmaUniforms = {
+      uTime: { value: 0 },
+      uHeat: { value: 0 },
+    };
+    const plasmaSheathMat = new THREE.ShaderMaterial({
+      uniforms: plasmaUniforms,
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        varying vec2 vUv;
+        varying vec3 vLocalP;
+        varying vec3 vNormalW;
+        varying vec3 vViewW;
+        uniform float uTime;
+        uniform float uHeat;
+        void main() {
+          vUv = uv;
+          vLocalP = position;
+          vec3 p = position;
+          float ripple = sin(p.z * 0.9 - uTime * 24.0 + abs(p.x) * 0.7) * 0.12 * uHeat;
+          p += normal * (ripple + 0.10 * uHeat);
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          vViewW = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying vec2 vUv;
+        varying vec3 vLocalP;
+        varying vec3 vNormalW;
+        varying vec3 vViewW;
+        uniform float uTime;
+        uniform float uHeat;
+
+        float pHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float pNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(pHash(i), pHash(i + vec2(1.0, 0.0)), u.x),
+            mix(pHash(i + vec2(0.0, 1.0)), pHash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        void main() {
+          if (uHeat < 0.015) discard;
+
+          float edgeFade =
+            smoothstep(0.0, 0.22, vUv.x) *
+            smoothstep(1.0, 0.78, vUv.x) *
+            smoothstep(1.0, 0.12, vUv.y);
+
+          float noseFocus = smoothstep(8.5, -16.2, vLocalP.z);
+          float flowX = vLocalP.x * 0.45;
+          float flowZ = vLocalP.z * 0.26 - uTime * 14.5;
+          float n1 = pNoise(vec2(flowX, flowZ));
+          float n2 = pNoise(vec2(flowX * 2.5 + 3.1, flowZ * 1.9 - uTime * 16.0));
+          float turbulence = n1 * 0.60 + n2 * 0.40;
+
+          float ndotv = abs(dot(normalize(vNormalW), normalize(vViewW)));
+          float fresnel = pow(1.0 - ndotv, 1.75);
+          float bowWave = smoothstep(0.32, 0.0, vUv.y) * 1.05;
+
+          float intensity = (bowWave + 0.85 * fresnel) * edgeFade * (0.48 + 0.85 * turbulence) * (0.35 + 0.65 * noseFocus) * uHeat;
+
+          vec3 colCrimson = vec3(0.84, 0.12, 0.02);
+          vec3 colOrange  = vec3(1.0, 0.42, 0.06);
+          vec3 colGold    = vec3(1.0, 0.78, 0.28);
+          vec3 colWhite   = vec3(1.0, 0.97, 0.84);
+
+          float t = clamp(intensity * 1.55 + bowWave * 0.42 * uHeat, 0.0, 1.0);
+          vec3 col = mix(colCrimson, colOrange, smoothstep(0.0, 0.34, t));
+          col = mix(col, colGold, smoothstep(0.32, 0.68, t));
+          col = mix(col, colWhite, smoothstep(0.66, 1.0, t));
+
+          float alpha = clamp(intensity * 1.12, 0.0, 0.88);
+          if (alpha < 0.008) discard;
+          gl_FragColor = vec4(col * (1.42 + uHeat * 0.85), alpha);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const shockGeo = buildBowShockGeometry();
+    const shockMesh = new THREE.Mesh(shockGeo, plasmaSheathMat);
+    shockMesh.renderOrder = 6;
+    shipRoot.add(shockMesh);
+
+    // Layer 2: Wind-Sheared Swept Plasma Ribbons
+    const plasmaRibbonsMat = new THREE.ShaderMaterial({
+      uniforms: plasmaUniforms,
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        varying vec2 vUv;
+        varying vec3 vLocalP;
+        uniform float uTime;
+        uniform float uHeat;
+        void main() {
+          vUv = uv;
+          vLocalP = position;
+          vec3 p = position;
+          float flutter = sin(p.z * 0.45 - uTime * 22.0 + p.x) * 0.25 * uv.y * uHeat;
+          p.y += flutter;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying vec2 vUv;
+        varying vec3 vLocalP;
+        uniform float uTime;
+        uniform float uHeat;
+
+        float rHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+        float rNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(rHash(i), rHash(i + vec2(1.0, 0.0)), u.x),
+            mix(rHash(i + vec2(0.0, 1.0)), rHash(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+
+        void main() {
+          if (uHeat < 0.015) discard;
+          float widthFade = sin(vUv.x * 3.14159);
+          float lengthFade = smoothstep(0.0, 0.14, vUv.y) * smoothstep(1.0, 0.18, vUv.y);
+
+          float streaky1 = rNoise(vec2(vUv.x * 5.8 + vLocalP.x * 0.25, vLocalP.z * 0.14 - uTime * 18.0));
+          float streaky2 = rNoise(vec2(vUv.x * 11.2, vLocalP.z * 0.24 - uTime * 24.0));
+          float wisps = smoothstep(0.25, 0.88, streaky1 * 0.65 + streaky2 * 0.35);
+
+          float intensity = widthFade * lengthFade * wisps * uHeat;
+          vec3 colCrimson = vec3(0.82, 0.12, 0.03);
+          vec3 colOrange = vec3(1.0, 0.44, 0.07);
+          vec3 colGold = vec3(1.0, 0.82, 0.34);
+
+          vec3 col = mix(colCrimson, colOrange, smoothstep(0.0, 0.48, intensity * 1.4));
+          col = mix(col, colGold, smoothstep(0.45, 0.92, intensity * 1.4));
+
+          float alpha = clamp(intensity * 0.85, 0.0, 0.72);
+          if (alpha < 0.008) discard;
+          gl_FragColor = vec4(col * 1.45, alpha);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
+    const ribbonGeo = buildPlasmaRibbonsGeometry();
+    const ribbonMesh = new THREE.Mesh(ribbonGeo, plasmaRibbonsMat);
+    ribbonMesh.renderOrder = 5;
+    shipRoot.add(ribbonMesh);
+
+    // Sparks & Ground-Effect Dust Particles
+    const SPARK_COUNT = 540;
+    const sparkPos = new Float32Array(SPARK_COUNT * 3);
+    const sparkVel = new Float32Array(SPARK_COUNT * 3);
+    const sparkLife = new Float32Array(SPARK_COUNT);
+    const sparkMax = new Float32Array(SPARK_COUNT);
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      sparkLife[i] = Math.random();
+      sparkMax[i] = 0.4 + Math.random() * 0.9;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    sparkGeo.setAttribute('aLife', new THREE.BufferAttribute(sparkLife, 1));
+    const sparkMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uHeat: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        attribute float aLife;
+        varying float vLife;
+        uniform float uPixelRatio;
+        void main() {
+          vLife = aLife;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp((240.0 / max(8.0, -mv.z)) * (0.4 + aLife * 0.8) * uPixelRatio, 1.5, 16.0);
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying float vLife;
+        uniform float uHeat;
+        void main() {
+          if (uHeat < 0.02) discard;
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c);
+          if (d > 0.5) discard;
+          float a = smoothstep(0.5, 0.0, d) * vLife * uHeat;
+          vec3 col = mix(vec3(0.85, 0.16, 0.06), vec3(1.0, 0.86, 0.52), vLife);
+          gl_FragColor = vec4(col * 1.6, a);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const sparkPoints = new THREE.Points(sparkGeo, sparkMat);
+    sparkPoints.frustumCulled = false;
+    sparkPoints.renderOrder = 8;
+    scene.add(sparkPoints);
+
+    const DUST_COUNT = 320;
+    const dustPos = new Float32Array(DUST_COUNT * 3);
+    const dustVel = new Float32Array(DUST_COUNT * 3);
+    const dustLife = new Float32Array(DUST_COUNT);
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('aLife', new THREE.BufferAttribute(dustLife, 1));
+    const dustMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        attribute float aLife;
+        varying float vLife;
+        uniform float uPixelRatio;
+        void main() {
+          vLife = aLife;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp((1900.0 / max(15.0, -mv.z)) * (1.25 - aLife * 0.6) * uPixelRatio, 3.0, 48.0);
+          #include <logdepthbuf_vertex>
+        }
+      `,
+      fragmentShader: `
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying float vLife;
+        void main() {
+          if (vLife <= 0.01) discard;
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c);
+          if (d > 0.5) discard;
+          float alpha = smoothstep(0.5, 0.08, d) * sin(vLife * 3.14159) * 0.34;
+          gl_FragColor = vec4(0.76, 0.42, 0.25, alpha);
+          #include <logdepthbuf_fragment>
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    dustPoints.frustumCulled = false;
+    dustPoints.renderOrder = 5;
+    scene.add(dustPoints);
+
+    // WebAudio Sound Engine
+    const sound = {
+      ctx: null,
+      enabled: false,
+      masterGain: null,
+      plasmaGain: null,
+      plasmaFilter: null,
+      noiseSource: null,
+      engineOsc: null,
+      engineFilter: null,
+      engineGain: null,
+      init() {
+        if (this.ctx) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const master = ctx.createGain();
+        master.gain.value = 0.0;
+        master.connect(ctx.destination);
+
+        const bufSize = ctx.sampleRate * 2;
+        const noiseBuf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        noise.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 260;
+        filter.Q.value = 0.9;
+
+        const pGain = ctx.createGain();
+        pGain.gain.value = 0.02;
+        noise.connect(filter);
+        filter.connect(pGain);
+        pGain.connect(master);
+        noise.start();
+
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 64;
+        const eFilter = ctx.createBiquadFilter();
+        eFilter.type = 'lowpass';
+        eFilter.frequency.value = 220;
+        const eGain = ctx.createGain();
+        eGain.gain.value = 0.06;
+        osc.connect(eFilter);
+        eFilter.connect(eGain);
+        eGain.connect(master);
+        osc.start();
+
+        this.ctx = ctx;
+        this.masterGain = master;
+        this.plasmaGain = pGain;
+        this.plasmaFilter = filter;
+        this.noiseSource = noise;
+        this.engineOsc = osc;
+        this.engineFilter = eFilter;
+        this.engineGain = eGain;
+      },
+      toggle() {
+        this.init();
+        if (!this.ctx) return false;
+        this.enabled = !this.enabled;
+        if (this.enabled && this.ctx.state === 'suspended') this.ctx.resume();
+        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.34 : 0.0, this.ctx.currentTime, 0.15);
+        return this.enabled;
+      },
+      update(heat, dynQ, throttle) {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const rush = clamp(heat * 0.85 + Math.min(1, dynQ / 14000) * 0.45, 0.01, 1.0);
+        this.plasmaGain.gain.setTargetAtTime(rush * 0.55, now, 0.08);
+        this.plasmaFilter.frequency.setTargetAtTime(140 + rush * 760, now, 0.08);
+        this.engineOsc.frequency.setTargetAtTime(48 + throttle * 96, now, 0.08);
+        this.engineGain.gain.setTargetAtTime(0.02 + throttle * 0.16, now, 0.08);
+      },
+      playProximityBeep(agl) {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(agl < 35 ? 920 : 720, now);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      },
+      playImpactThud(vn) {
+        if (!this.ctx || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(clamp(130 + vn * 0.4, 110, 240), now);
+        osc.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+        gain.gain.setValueAtTime(0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      },
+      dispose() {
+        this.enabled = false;
+        try { this.noiseSource?.stop?.(); } catch {}
+        try { this.noiseSource?.disconnect?.(); } catch {}
+        try { this.engineOsc?.stop?.(); } catch {}
+        try { this.engineOsc?.disconnect?.(); } catch {}
+        try { this.plasmaFilter?.disconnect?.(); } catch {}
+        try { this.plasmaGain?.disconnect?.(); } catch {}
+        try { this.engineFilter?.disconnect?.(); } catch {}
+        try { this.engineGain?.disconnect?.(); } catch {}
+        try { this.masterGain?.disconnect?.(); } catch {}
+        if (this.ctx && this.ctx.state !== 'closed') {
+          this.ctx.close().catch(() => {});
+        }
+        this.ctx = null;
+        this.noiseSource = null;
+        this.plasmaFilter = null;
+        this.plasmaGain = null;
+        this.engineOsc = null;
+        this.engineFilter = null;
+        this.engineGain = null;
+        this.masterGain = null;
+      },
+    };
+    disposables.trackDisposable(() => sound.dispose());
+
+    const ui = {
+      hudEl: document.querySelector('.hud'),
+      missionCardEl: document.querySelector('.mission-card'),
+      telemetryCardEl: document.querySelector('.telemetry-card'),
+      hudBottomEl: document.querySelector('.hud-bottom'),
+      timelineBarEl: document.querySelector('.timeline-bar'),
+      modeBadge: document.getElementById('modeBadge'),
+      phaseDesc: document.getElementById('phaseDesc'),
+      camLabel: document.getElementById('camLabel'),
+      tAlt: document.getElementById('tAlt'),
+      tAgl: document.getElementById('tAgl'),
+      tVel: document.getElementById('tVel'),
+      tMach: document.getElementById('tMach'),
+      tTemp: document.getElementById('tTemp'),
+      tGload: document.getElementById('tGload'),
+      tDynQ: document.getElementById('tDynQ'),
+      tThr: document.getElementById('tThr'),
+      barTemp: document.getElementById('barTemp'),
+      barThr: document.getElementById('barThr'),
+      thermalVignette: document.getElementById('thermalVignette'),
+      shieldVignette: document.getElementById('shieldVignette'),
+      proxWarning: document.getElementById('proxWarning'),
+      reticleWrap: document.getElementById('reticleWrap'),
+      horizonGroup: document.getElementById('horizonGroup'),
+      timelineScrub: document.getElementById('timelineScrub'),
+      scrubLabel: document.getElementById('scrubLabel'),
+      controlsHint: document.getElementById('controlsHint'),
+      alertBanner: document.getElementById('alertBanner'),
+      phaseBtns: Array.from(document.querySelectorAll('.phase-btn')),
+      btnReplay: document.getElementById('btnReplay'),
+      btnLoop: document.getElementById('btnLoop'),
+      btnPause: document.getElementById('btnPause'),
+      btnCam: document.getElementById('btnCam'),
+      btnAudio: document.getElementById('btnAudio'),
+      btnGestures: document.getElementById('btnGestures'),
+      btnHudPin: document.getElementById('btnHudPin'),
+      gesturePip: document.getElementById('gesturePip'),
+      gestureVideo: document.getElementById('gestureVideo'),
+      gestureCanvas: document.getElementById('gestureCanvas'),
+      gestureStatus: document.getElementById('gestureStatus'),
+      btnCamSwitch: document.getElementById('btnCamSwitch'),
+      cameraPickerModal: document.getElementById('cameraPickerModal'),
+      cameraPickerList: document.getElementById('cameraPickerList'),
+      btnCamPickerCancel: document.getElementById('btnCamPickerCancel'),
+      btnCamPickerConfirm: document.getElementById('btnCamPickerConfirm'),
+    };
+
+    const sim = {
+      t: 0,
+      paused: false,
+      autoLoop: true,
+      soloIdleTimer: 0,
+      phase: 1,
+      manualMode: false,
+      autoBlend: 1.0,
+      camModeIndex: 0,
+      isScrubbing: false,
+      boostBurn: false,
+      airbrakeActive: false,
+      physAccum: 0,
+      minContactAgl: 119000,
+      recoveryTimer: 0,
+      breachResetTimer: 0,
+      impactCooldown: 0,
+      impactShake: 0,
+      shieldFlash: 0,
+      proxBeepTimer: 0,
+
+      pos: new THREE.Vector3(0, 120000, 0),
+      vel: new THREE.Vector3(0, -180, -3520),
+      quat: new THREE.Quaternion(),
+      angVel: new THREE.Vector3(0, 0, 0),
+
+      throttle: 0.42,
+      heat: 0,
+      hullTemp: 255,
+      gLoad: 0.1,
+      dynQ: 0,
+      mach: 15.8,
+      agl: 119000,
+
+      camLocalPos: new THREE.Vector3(24, 17, 46),
+      camLookLocal: new THREE.Vector3(-4, -14, -58),
+      camFov: 48,
+      handCamYaw: 0,
+      handCamPitch: 0,
+
+      keys: Object.create(null),
+      pitchCmd: 0,
+      rollCmd: 0,
+      yawCmd: 0,
+      alertTimer: 0,
+      alertMessage: '',
+      resetEpoch: 0,
+    };
+
+    const FLIGHT_KEY_CODES = [
+      'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE',
+      'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+      'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'Space',
+    ];
+
+    const PHASE_DESCRIPTIONS = {
+      1: 'PHASE 1 · HIGH-ORBIT APPROACH & DE-ORBIT BURN',
+      2: 'PHASE 2 · UPPER-ATMOSPHERE ENTRY & PLASMA SHEATH',
+      3: 'PHASE 3 · PLASMA DISSIPATION & FLIGHT TRANSITION',
+      4: 'PHASE 4 · SOLO CHASE-CAM OVER VALLES MARINERIS',
+    };
+
+    function showAlert(msg) {
+      const text = String(msg ?? '');
+      sim.alertMessage = text;
+      sim.alertTimer = ALERT_DURATION_SEC;
+      if (ui.alertBanner) {
+        ui.alertBanner.textContent = text;
+        ui.alertBanner.classList.add('show');
+      }
+    }
+
+    const MEDIAPIPE_MODEL_URL =
+      'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task';
+    const CDN_WASM_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.0/wasm';
+    const LOCAL_WASM_BASE = './mediapipe/wasm';
+
+    const CAMERA_PREF_KEY = 'ares4_preferred_camera_v1';
+
+    const handSession = {
+      active: false,
+      starting: false,
+      landmarker: null,
+      stream: null,
+      rafId: 0,
+      lastInferMs: 0,
+      latestInput: { active: false, updatedAt: 0 },
+      memCameraPref: null,
+      pickerCleanup: null,
+
+      loadCameraPref() {
+        try {
+          const raw = window.localStorage?.getItem(CAMERA_PREF_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.chosenOnce) return parsed;
+          }
+        } catch {}
+        return this.memCameraPref;
+      },
+
+      saveCameraPref({ deviceId = '', label = '' } = {}) {
+        const pref = { deviceId: String(deviceId || ''), label: String(label || ''), chosenOnce: true };
+        this.memCameraPref = pref;
+        try {
+          window.localStorage?.setItem(CAMERA_PREF_KEY, JSON.stringify(pref));
+        } catch {}
+        return pref;
+      },
+
+      async enumerateSystemCameras() {
+        if (!navigator?.mediaDevices?.enumerateDevices) return [];
+        let list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+        if (list.length === 0 || list.every((d) => !d.label)) {
+          try {
+            const probe = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            probe.getTracks().forEach((t) => t.stop());
+            list = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+          } catch (probeErr) {
+            if (list.length === 0) throw probeErr;
+          }
+        }
+        return list.map((d, idx) => ({
+          deviceId: d.deviceId || '',
+          label: d.label || `Camera ${idx + 1}`,
+        }));
+      },
+
+      closeCameraPicker() {
+        if (this.pickerCleanup) {
+          this.pickerCleanup();
+          this.pickerCleanup = null;
+        }
+        if (ui.cameraPickerModal) ui.cameraPickerModal.classList.remove('visible');
+      },
+
+      promptCameraChoiceOnce(devices, currentDeviceId = '') {
+        if (!ui.cameraPickerModal || !ui.cameraPickerList) {
+          return Promise.resolve(devices[0] || null);
+        }
+        this.closeCameraPicker();
+        return new Promise((resolve) => {
+          let selectedIdx = Math.max(
+            0,
+            devices.findIndex((d) => currentDeviceId && d.deviceId === currentDeviceId)
+          );
+          let settled = false;
+
+          const finish = (choice) => {
+            if (settled) return;
+            settled = true;
+            this.closeCameraPicker();
+            resolve(choice);
+          };
+
+          const renderOptions = () => {
+            ui.cameraPickerList.innerHTML = '';
+            devices.forEach((dev, idx) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = `cam-picker-option ${idx === selectedIdx ? 'selected' : ''}`;
+              const labelSpan = document.createElement('span');
+              labelSpan.textContent = dev.label;
+              const checkSpan = document.createElement('span');
+              checkSpan.textContent = idx === selectedIdx ? 'SELECTED' : 'SELECT';
+              btn.append(labelSpan, checkSpan);
+              btn.addEventListener('click', () => {
+                selectedIdx = idx;
+                renderOptions();
+              });
+              btn.addEventListener('dblclick', () => {
+                selectedIdx = idx;
+                finish(devices[selectedIdx] || null);
+              });
+              ui.cameraPickerList.appendChild(btn);
+            });
+          };
+
+          renderOptions();
+          ui.cameraPickerModal.classList.add('visible');
+
+          const onConfirm = () => finish(devices[selectedIdx] || null);
+          const onCancel = () => finish(null);
+          const onBackdrop = (e) => {
+            if (e.target === ui.cameraPickerModal) finish(null);
+          };
+          const onKey = (e) => {
+            if (e.key === 'Escape') finish(null);
+          };
+
+          const offConfirm = disposables.addEventListener(ui.btnCamPickerConfirm, 'click', onConfirm);
+          const offCancel = disposables.addEventListener(ui.btnCamPickerCancel, 'click', onCancel);
+          const offBackdrop = disposables.addEventListener(ui.cameraPickerModal, 'click', onBackdrop);
+          const offKey = disposables.addEventListener(window, 'keydown', onKey);
+
+          this.pickerCleanup = () => {
+            offConfirm();
+            offCancel();
+            offBackdrop();
+            offKey();
+          };
+        });
+      },
+
+      async openVideoStream(deviceId) {
+        const baseVideo = deviceId
+          ? { deviceId: { exact: deviceId }, width: { ideal: 320 }, height: { ideal: 240 } }
+          : { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } };
+        try {
+          return await navigator.mediaDevices.getUserMedia({ video: baseVideo, audio: false });
+        } catch (err) {
+          if (deviceId && (err?.name === 'OverconstrainedError' || err?.name === 'NotFoundError')) {
+            return navigator.mediaDevices.getUserMedia({
+              video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+              audio: false,
+            });
+          }
+          throw err;
+        }
+      },
+
+      async switchCamera() {
+        try {
+          const devices = await this.enumerateSystemCameras();
+          if (devices.length === 0) {
+            showAlert('NO WEBCAM DETECTED — KEYBOARD FLIGHT REMAINS ACTIVE');
+            return;
+          }
+          const saved = this.loadCameraPref();
+          const chosen = await this.promptCameraChoiceOnce(devices, saved?.deviceId || '');
+          if (!chosen) return;
+          this.saveCameraPref(chosen);
+          const nextStream = await this.openVideoStream(chosen.deviceId);
+          if (disposables.isDisposed()) {
+            nextStream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          if (this.stream) {
+            this.stream.getTracks().forEach((t) => t.stop());
+          }
+          this.stream = nextStream;
+          if (ui.gestureVideo) {
+            ui.gestureVideo.srcObject = nextStream;
+            await ui.gestureVideo.play().catch(() => {});
+          }
+          showAlert(`CAMERA ACTIVE // ${chosen.label.toUpperCase()}`);
+        } catch (err) {
+          showAlert('CAMERA SWITCH FAILED — KEEPING CURRENT INPUT');
+        }
+      },
+
+      stop() {
+        this.active = false;
+        this.starting = false;
+        this.closeCameraPicker();
+        if (this.rafId) {
+          disposables.cancelAnimationFrame(this.rafId);
+          this.rafId = 0;
+        }
+        if (this.stream) {
+          this.stream.getTracks().forEach((t) => t.stop());
+          this.stream = null;
+        }
+        if (ui.gestureVideo) ui.gestureVideo.srcObject = null;
+        const ctx = ui.gestureCanvas?.getContext?.('2d');
+        if (ctx) ctx.clearRect(0, 0, ui.gestureCanvas.width, ui.gestureCanvas.height);
+        gestureState.pitchFilter.reset();
+        gestureState.rollFilter.reset();
+        gestureState.yawFilter.reset();
+        gestureState.boostActive = false;
+        gestureState.airbrakeActive = false;
+        gestureState.fistFrames = 0;
+        this.latestInput = { active: false, updatedAt: 0 };
+        ui.btnGestures.textContent = '✋ Gestures: OFF';
+        ui.btnGestures.classList.remove('gesture-on');
+        ui.gesturePip.classList.remove('visible');
+        ui.gestureStatus.textContent = 'OFF';
+      },
+
+      dispose() {
+        this.stop();
+        if (this.landmarker) {
+          try {
+            this.landmarker.close?.();
+          } catch {}
+          this.landmarker = null;
+        }
+      },
+
+      async loadLandmarker() {
+        if (this.landmarker) return this.landmarker;
+        const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.0/+esm');
+        const { FilesetResolver, HandLandmarker } = mp;
+
+        let wasmBase = CDN_WASM_BASE;
+        try {
+          const check = await fetch(`${LOCAL_WASM_BASE}/vision_wasm_internal.js`, { method: 'HEAD' });
+          if (check.ok) wasmBase = LOCAL_WASM_BASE;
+        } catch {
+          wasmBase = CDN_WASM_BASE;
+        }
+
+        let vision;
+        try {
+          vision = await FilesetResolver.forVisionTasks(wasmBase);
+        } catch {
+          vision = await FilesetResolver.forVisionTasks(CDN_WASM_BASE);
+        }
+
+        const sharedOpts = {
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: 0.62,
+          minHandPresenceConfidence: 0.62,
+          minTrackingConfidence: 0.6,
+        };
+        let detector;
+        try {
+          detector = await HandLandmarker.createFromOptions(vision, {
+            ...sharedOpts,
+            baseOptions: { delegate: 'GPU', modelAssetPath: MEDIAPIPE_MODEL_URL },
+          });
+        } catch {
+          detector = await HandLandmarker.createFromOptions(vision, {
+            ...sharedOpts,
+            baseOptions: { delegate: 'CPU', modelAssetPath: MEDIAPIPE_MODEL_URL },
+          });
+        }
+        if (disposables.isDisposed()) {
+          try { detector?.close?.(); } catch {}
+          return null;
+        }
+        this.landmarker = detector;
+        return this.landmarker;
+      },
+
+      loop() {
+        if (!this.active) return;
+        this.rafId = disposables.requestAnimationFrame(() => this.loop());
+        const now = performance.now();
+        if (!this.landmarker || !ui.gestureVideo || ui.gestureVideo.readyState < 2) return;
+        if (now - this.lastInferMs < 30) return;
+        this.lastInferMs = now;
+
+        try {
+          const res = this.landmarker.detectForVideo(ui.gestureVideo, now);
+          const lm = res?.landmarks?.[0] || null;
+          const ctx = ui.gestureCanvas.getContext('2d');
+          if (lm) {
+            const ctrl = extractFlightGestureControls(lm, now);
+            this.latestInput = ctrl;
+            drawHandSkeleton(ctx, lm, ui.gestureCanvas.width, ui.gestureCanvas.height, ctrl);
+            ui.gestureStatus.textContent = ctrl.gestureLabel;
+          } else {
+            this.latestInput = { active: false, updatedAt: Date.now() };
+            ctx.clearRect(0, 0, ui.gestureCanvas.width, ui.gestureCanvas.height);
+            ui.gestureStatus.textContent = 'NO HAND';
+          }
+        } catch {
+          // Skip transient frame hiccup
+        }
+      },
+
+      async toggle() {
+        if (this.active) {
+          this.stop();
+          showAlert('HAND GESTURES // DISABLED');
+          return;
+        }
+        if (this.starting) return;
+        this.starting = true;
+        ui.btnGestures.textContent = '✋ Gestures: INIT...';
+        try {
+          if (!navigator?.mediaDevices?.getUserMedia) {
+            throw Object.assign(new Error('Camera API unavailable'), { name: 'NotFoundError' });
+          }
+
+          let pref = this.loadCameraPref();
+          if (!pref?.chosenOnce) {
+            const devices = await this.enumerateSystemCameras();
+            if (devices.length === 0) {
+              throw Object.assign(new Error('No camera found'), { name: 'NotFoundError' });
+            }
+            const chosen = await this.promptCameraChoiceOnce(devices);
+            if (!chosen) {
+              this.starting = false;
+              ui.btnGestures.textContent = '✋ Gestures: OFF';
+              return;
+            }
+            pref = this.saveCameraPref(chosen);
+          }
+
+          const [stream, detector] = await Promise.all([
+            this.openVideoStream(pref?.deviceId || ''),
+            this.loadLandmarker(),
+          ]);
+          if (disposables.isDisposed() || !this.starting) {
+            stream.getTracks().forEach((t) => t.stop());
+            try { detector?.close?.(); } catch {}
+            this.landmarker = null;
+            return;
+          }
+          this.stream = stream;
+          this.landmarker = detector;
+          ui.gestureVideo.srcObject = stream;
+          await ui.gestureVideo.play().catch(() => {});
+          this.active = true;
+          this.starting = false;
+          ui.btnGestures.textContent = '✋ Gestures: ON';
+          ui.btnGestures.classList.add('gesture-on');
+          ui.gesturePip.classList.add('visible');
+          ui.gestureStatus.textContent = 'READY';
+          showAlert('HAND GESTURES // ONLINE (TILT=FLIGHT, PINCH=BOOST, FIST=BRAKE)');
+          this.rafId = disposables.requestAnimationFrame(() => this.loop());
+        } catch (err) {
+          this.stop();
+          const msg = err?.name === 'NotAllowedError'
+            ? 'CAMERA PERMISSION DENIED — KEYBOARD FLIGHT REMAINS ACTIVE'
+            : err?.name === 'NotFoundError'
+              ? 'NO WEBCAM DETECTED — KEYBOARD FLIGHT REMAINS ACTIVE'
+              : 'GESTURE TRACKER UNAVAILABLE — USING KEYBOARD/MOUSE';
+          showAlert(msg);
+        }
+      },
+    };
+
+    const eulerTmp = new THREE.Euler(0, 0, 0, 'YXZ');
+    const qTarget = new THREE.Quaternion();
+    const forwardVec = new THREE.Vector3();
+    const upVec = new THREE.Vector3();
+    const rightVec = new THREE.Vector3();
+    const relVel = new THREE.Vector3();
+    const contactLocalTmp = new THREE.Vector3();
+    let sparkCursor = 0;
+
+    function resetParticles() {
+      sparkLife.fill(0);
+      sparkPos.fill(0);
+      sparkVel.fill(0);
+      dustLife.fill(0);
+      dustPos.fill(0);
+      dustVel.fill(0);
+      sparkCursor = 0;
+      sparkGeo.attributes.position.needsUpdate = true;
+      sparkGeo.attributes.aLife.needsUpdate = true;
+      dustGeo.attributes.position.needsUpdate = true;
+      dustGeo.attributes.aLife.needsUpdate = true;
+    }
+
+    function snapCameraForPhase(phaseNum) {
+      const heatNorm = clamp(sim.heat, 0, 1);
+      if (phaseNum === 1) {
+        sim.camLocalPos.set(24, 17, 46).applyQuaternion(sim.quat);
+        sim.camLookLocal.set(-4, -14, -58).applyQuaternion(sim.quat);
+        sim.camFov = 48;
+      } else if (phaseNum === 2) {
+        sim.camLocalPos.set(20, 12, 30).applyQuaternion(sim.quat);
+        sim.camLookLocal.set(-2, -3, -18).applyQuaternion(sim.quat);
+        sim.camFov = 54 + heatNorm * 6;
+      } else {
+        sim.camLocalPos.set(0, 8.2, 29).applyQuaternion(sim.quat);
+        sim.camLookLocal.set(0, 2.4, -55).applyQuaternion(sim.quat);
+        sim.camFov = 54;
+      }
+    }
+
+    function syncHullThermalGlow() {
+      const heatNorm = clamp(sim.heat, 0, 1);
+      darkCarbonMat.emissive.lerpColors(carbonCoolColor, carbonHotColor, heatNorm);
+      darkCarbonMat.emissiveIntensity = clamp(heatNorm * 1.45, 0, 1.45);
+      whiteHullMat.emissive.setHex(0xff5c1c);
+      whiteHullMat.emissiveIntensity = clamp(Math.max(0, heatNorm - 0.25) * 0.35, 0, 0.26);
+    }
+
+    function emitImpactSparks(hitLocalPt, normalVec, impactSpeed) {
+      const burst = 48;
+      const baseSpd = clamp(55 + impactSpeed * 0.9, 55, 240);
+      for (let k = 0; k < burst; k++) {
+        const idx = (sparkCursor + k) % SPARK_COUNT;
+        sparkLife[idx] = 0.85 + Math.random() * 0.15;
+        sparkMax[idx] = 0.45 + Math.random() * 0.55;
+        sparkPos[idx * 3] = hitLocalPt.x + (Math.random() - 0.5) * 2.2;
+        sparkPos[idx * 3 + 1] = hitLocalPt.y + (Math.random() - 0.5) * 1.4;
+        sparkPos[idx * 3 + 2] = hitLocalPt.z + (Math.random() - 0.5) * 2.2;
+        sparkVel[idx * 3] = normalVec.x * baseSpd + (Math.random() - 0.5) * 90;
+        sparkVel[idx * 3 + 1] = normalVec.y * baseSpd + Math.random() * 65;
+        sparkVel[idx * 3 + 2] = normalVec.z * baseSpd + (Math.random() - 0.5) * 90;
+      }
+      sparkCursor = (sparkCursor + burst) % SPARK_COUNT;
+    }
+
+    function sampleEntryProfile(timeSec) {
+      const s = clamp(timeSec / ENTRY_DURATION, 0, 1);
+      let alt, speed, pitchRad, throttle, phase;
+
+      if (timeSec < 14.0) {
+        const u = timeSec / 14.0;
+        const ease = u * u * (3 - 2 * u);
+        alt = mix(120000, 80000, ease);
+        speed = mix(3560, 3380, u);
+        pitchRad = mix(-0.08, -0.30, smoothstep(0.15, 0.85, u));
+        throttle = (u > 0.12 && u < 0.72) ? 0.82 : 0.18;
+        phase = 1;
+      } else if (timeSec < 32.0) {
+        const u = (timeSec - 14.0) / 18.0;
+        const ease = Math.pow(u, 0.92);
+        alt = mix(80000, 35000, ease);
+        speed = mix(3380, 1480, smoothstep(0.0, 1.0, u));
+        pitchRad = mix(-0.30, 0.42, smoothstep(0.0, 0.35, u)) - smoothstep(0.75, 1.0, u) * 0.22;
+        throttle = 0.22;
+        phase = 2;
+      } else {
+        const u = clamp((timeSec - 32.0) / 12.0, 0, 1);
+        const ease = 1.0 - Math.pow(1.0 - u, 1.65);
+        alt = mix(35000, 5600, ease);
+        speed = mix(1480, 420, smoothstep(0.0, 1.0, u));
+        pitchRad = mix(0.20, -0.05, smoothstep(0.0, 1.0, u));
+        throttle = mix(0.24, 0.56, smoothstep(0.35, 1.0, u));
+        phase = 3;
+      }
+
+      const zPos = -timeSec * 2150;
+      const canyonX = Math.sin(zPos * 0.000038) * 11500.0 + Math.sin(zPos * 0.00011) * 3200.0;
+      const nextZ = zPos - 1000;
+      const nextX = Math.sin(nextZ * 0.000038) * 11500.0 + Math.sin(nextZ * 0.00011) * 3200.0;
+      const headingYaw = Math.atan2(-(nextX - canyonX), 1000);
+      const bankRoll = clamp(headingYaw * 0.65, -0.28, 0.28);
+
+      return { alt, speed, pitchRad, throttle, phase, zPos, canyonX, headingYaw, bankRoll, s };
+    }
+
+    function clearAllKeys(simState) {
+      if (!simState || !simState.keys) return;
+      for (const key of Object.keys(simState.keys)) {
+        delete simState.keys[key];
+      }
+    }
+
+    function resetTransientFlightState(simState, { clearKeys = false } = {}) {
+      simState.angVel.set(0, 0, 0);
+      simState.pitchCmd = 0;
+      simState.rollCmd = 0;
+      simState.yawCmd = 0;
+      simState.boostBurn = false;
+      simState.airbrakeActive = false;
+      simState.physAccum = 0;
+      simState.recoveryTimer = 0;
+      simState.breachResetTimer = 0;
+      simState.impactCooldown = 0;
+      simState.impactShake = 0;
+      simState.shieldFlash = 0;
+      simState.proxBeepTimer = 0;
+      simState.handCamYaw = 0;
+      simState.handCamPitch = 0;
+      simState.soloIdleTimer = 0;
+      if (clearKeys) {
+        clearAllKeys(simState);
+      }
+      simState.resetEpoch += 1;
+    }
+
+    function recomputeDerivedTelemetry(simState, { instant = false, dt = FIXED_DT } = {}) {
+      const groundY = marsHeightJS(simState.pos.x, simState.pos.z);
+      simState.agl = simState.manualMode
+        ? Math.min(Math.max(0, simState.pos.y - groundY), simState.minContactAgl)
+        : Math.max(0, simState.pos.y - groundY);
+      const speed = simState.vel.length();
+      const rho = getMarsDensity(simState.pos.y);
+      const soundSpeed = getMarsSoundSpeed(simState.pos.y);
+      simState.mach = speed / soundSpeed;
+      simState.dynQ = 0.5 * rho * speed * speed;
+
+      let targetHeat = 0;
+      if (!simState.manualMode) {
+        const entryEnvelope = smoothstep(84000, 62000, simState.pos.y) * smoothstep(22000, 42000, simState.pos.y);
+        const speedTerm = Math.pow(clamp((speed - 900) / 2400, 0, 1.3), 1.6);
+        targetHeat = clamp(entryEnvelope * (0.28 + 0.95 * speedTerm), 0, 1.0);
+      } else {
+        targetHeat = clamp((simState.mach - 3.6) * 0.22 * (rho / RHO_SURFACE), 0, 0.55);
+      }
+
+      simState.heat = instant ? targetHeat : mix(simState.heat, targetHeat, 1.0 - Math.exp(-dt * 2.6));
+      const targetTemp = 250 + simState.heat * 1940 + Math.min(180, simState.mach * 14);
+      simState.hullTemp = instant ? targetTemp : mix(simState.hullTemp, targetTemp, 1.0 - Math.exp(-dt * 2.2));
+      const targetG = simState.phase === 1
+        ? 0.12 + simState.throttle * 0.45
+        : simState.phase === 2
+          ? 0.8 + simState.heat * 4.1
+          : simState.phase === 3
+            ? 0.9 + simState.heat * 1.4
+            : 0.38 + Math.abs(simState.pitchCmd) * 1.9 + simState.throttle * 0.9 + (simState.boostBurn ? 0.95 : 0);
+      simState.gLoad = instant ? targetG : mix(simState.gLoad, targetG, 1.0 - Math.exp(-dt * 4.0));
+    }
+
+    function jumpToPhase(phaseNum) {
+      const targetTimes = { 1: 0.0, 2: 15.2, 3: 33.0, 4: ENTRY_DURATION + 0.1 };
+      const nextT = targetTimes[phaseNum] ?? 0;
+      sim.t = nextT;
+      resetTransientFlightState(sim, { clearKeys: phaseNum === 1 });
+
+      if (phaseNum < 4) {
+        sim.manualMode = false;
+        sim.autoBlend = 1.0;
+        const prof = sampleEntryProfile(nextT);
+        sim.pos.set(prof.canyonX, prof.alt, prof.zPos);
+        eulerTmp.set(prof.pitchRad, prof.headingYaw, prof.bankRoll, 'YXZ');
+        sim.quat.setFromEuler(eulerTmp);
+        forwardVec.set(0, 0, -1).applyQuaternion(sim.quat);
+        sim.vel.copy(forwardVec).multiplyScalar(prof.speed);
+        sim.throttle = prof.throttle;
+        sim.phase = phaseNum;
+        if (phaseNum === 1) {
+          sim.camModeIndex = 0;
+          showAlert('PHASE 1 // HIGH-ORBIT APPROACH & DE-ORBIT BURN');
+        } else if (phaseNum === 2) {
+          showAlert('PHASE 2 // HYPERSONIC ENTRY PLASMA & PEAK HEATING');
+        } else {
+          showAlert('PHASE 3 // PLASMA DISSIPATION & FLIGHT HANDOFF');
+        }
+      } else {
+        const zPos = -ENTRY_DURATION * 2150;
+        const canyonX = Math.sin(zPos * 0.000038) * 11500.0 + Math.sin(zPos * 0.00011) * 3200.0;
+        const groundY = marsHeightJS(canyonX, zPos);
+        sim.pos.set(canyonX, groundY + 620, zPos);
+        eulerTmp.set(-0.02, 0, 0, 'YXZ');
+        sim.quat.setFromEuler(eulerTmp);
+        sim.vel.set(0, -4, -340);
+        sim.throttle = 0.58;
+        sim.manualMode = true;
+        sim.autoBlend = 0.0;
+        sim.phase = 4;
+        sim.minContactAgl = 620;
+        sim.camModeIndex = 0;
+        showAlert('PHASE 4 // SOLO CHASE-CAM FLIGHT — MANUAL CONTROLS ENGAGED');
+      }
+
+      recomputeDerivedTelemetry(sim, { instant: true });
+      resetParticles();
+      snapCameraForPhase(sim.phase);
+    }
+
+    disposables.trackDisposable(() => handSession.dispose());
+    disposables.trackObject3D(scene);
+    disposables.trackTexture(hullTexSet.map);
+    disposables.trackTexture(hullTexSet.bumpMap);
+    disposables.trackTexture(hullTexSet.roughnessMap);
+    disposables.trackTexture(shieldTexSet.map);
+    disposables.trackTexture(shieldTexSet.bumpMap);
+    disposables.trackTexture(solarTex);
+    disposables.trackTexture(wingDecalTex);
+    disposables.trackMaterial(rcsMat);
+    disposables.trackGeometry(rcsGeo);
+    let trackedShadowMap = null;
+    disposables.trackRenderer(renderer);
+
+    jumpToPhase(1);
+    sim.resetEpoch = 0;
+
+    ui.phaseBtns.forEach((btn) => {
+      disposables.addEventListener(btn, 'click', () => {
+        jumpToPhase(parseInt(btn.dataset.phase, 10));
+      });
+    });
+
+    disposables.addEventListener(ui.btnReplay, 'click', () => jumpToPhase(1));
+    disposables.addEventListener(ui.btnLoop, 'click', () => {
+      sim.autoLoop = !sim.autoLoop;
+      sim.soloIdleTimer = 0;
+      ui.btnLoop.textContent = sim.autoLoop ? '⟳ Loop: ON' : '⟳ Loop: OFF';
+      ui.btnLoop.classList.toggle('active', sim.autoLoop);
+    });
+    disposables.addEventListener(ui.btnPause, 'click', () => {
+      sim.paused = !sim.paused;
+      ui.btnPause.textContent = sim.paused ? '▶ Resume' : '❚❚ Pause';
+    });
+    disposables.addEventListener(ui.btnCam, 'click', () => {
+      sim.camModeIndex = (sim.camModeIndex + 1) % CAM_MODES.length;
+      showAlert(`CAMERA VIEW // ${CAM_MODES[sim.camModeIndex]}`);
+    });
+    disposables.addEventListener(ui.btnAudio, 'click', () => {
+      const on = sound.toggle();
+      ui.btnAudio.textContent = on ? '♪ Audio: On' : '♪ Audio: Off';
+      ui.btnAudio.classList.toggle('active', on);
+    });
+    disposables.addEventListener(ui.btnGestures, 'click', () => {
+      handSession.toggle();
+    });
+    disposables.addEventListener(ui.btnCamSwitch, 'click', () => {
+      handSession.switchCamera();
+    });
+
+    // --- HUD Auto-Hide Visual Controller (1s idle shrink + pointerenter hover-expand) ---
+    const HUD_IDLE_DELAY_MS = 1000;
+    const hudAutoHideState = {
+      autoHide: true,
+      idle: false,
+      timerId: null,
+      hoveredPanels: new Set(),
+      cleanupListeners: [],
+    };
+
+    function applyHudIdleClass() {
+      if (ui.hudEl) {
+        ui.hudEl.classList.toggle('hud-idle', hudAutoHideState.autoHide && hudAutoHideState.idle);
+      }
+      if (ui.btnHudPin) {
+        ui.btnHudPin.textContent = hudAutoHideState.autoHide ? 'HUD: Auto' : 'HUD: Pinned';
+        ui.btnHudPin.classList.toggle('active', !hudAutoHideState.autoHide);
+      }
+    }
+
+    function clearHudIdleTimer() {
+      if (hudAutoHideState.timerId !== null) {
+        disposables.clearTimeout(hudAutoHideState.timerId);
+        hudAutoHideState.timerId = null;
+      }
+    }
+
+    function scheduleHudIdleCollapse() {
+      clearHudIdleTimer();
+      if (hudAutoHideState.autoHide && hudAutoHideState.hoveredPanels.size === 0) {
+        hudAutoHideState.timerId = disposables.setTimeout(() => {
+          hudAutoHideState.timerId = null;
+          if (hudAutoHideState.autoHide && hudAutoHideState.hoveredPanels.size === 0) {
+            hudAutoHideState.idle = true;
+            applyHudIdleClass();
+          }
+        }, HUD_IDLE_DELAY_MS);
+      }
+    }
+
+    function registerHudListener(target, type, handler) {
+      if (!target) return;
+      const off = disposables.addEventListener(target, type, handler);
+      hudAutoHideState.cleanupListeners.push(off);
+    }
+
+    function disposeHudAutoHide() {
+      clearHudIdleTimer();
+      hudAutoHideState.hoveredPanels.clear();
+      hudAutoHideState.cleanupListeners.forEach((off) => off());
+      hudAutoHideState.cleanupListeners.length = 0;
+    }
+    disposables.trackDisposable(disposeHudAutoHide);
+
+    const hudHoverTargets = [ui.missionCardEl, ui.telemetryCardEl, ui.hudBottomEl].filter(Boolean);
+    hudHoverTargets.forEach((panel) => {
+      registerHudListener(panel, 'pointerenter', () => {
+        hudAutoHideState.hoveredPanels.add(panel);
+        panel.classList.add('hud-hovered');
+        hudAutoHideState.idle = false;
+        clearHudIdleTimer();
+        applyHudIdleClass();
+      });
+      registerHudListener(panel, 'pointerleave', () => {
+        hudAutoHideState.hoveredPanels.delete(panel);
+        panel.classList.remove('hud-hovered');
+        scheduleHudIdleCollapse();
+      });
+      registerHudListener(panel, 'focusin', () => {
+        hudAutoHideState.hoveredPanels.add(panel);
+        panel.classList.add('hud-hovered');
+        hudAutoHideState.idle = false;
+        clearHudIdleTimer();
+        applyHudIdleClass();
+      });
+      registerHudListener(panel, 'focusout', () => {
+        hudAutoHideState.hoveredPanels.delete(panel);
+        panel.classList.remove('hud-hovered');
+        scheduleHudIdleCollapse();
+      });
+    });
+
+    registerHudListener(ui.btnHudPin, 'click', () => {
+      hudAutoHideState.autoHide = !hudAutoHideState.autoHide;
+      if (!hudAutoHideState.autoHide) {
+        hudAutoHideState.idle = false;
+        clearHudIdleTimer();
+        applyHudIdleClass();
+      } else {
+        scheduleHudIdleCollapse();
+      }
+    });
+
+    applyHudIdleClass();
+    scheduleHudIdleCollapse();
+    // --- End HUD Auto-Hide Visual Controller ---
+
+    disposables.addEventListener(ui.timelineScrub, 'pointerdown', () => { sim.isScrubbing = true; });
+    disposables.addEventListener(ui.timelineScrub, 'pointerup', () => { sim.isScrubbing = false; });
+    disposables.addEventListener(ui.timelineScrub, 'pointercancel', () => { sim.isScrubbing = false; });
+    disposables.addEventListener(window, 'pointerup', () => { sim.isScrubbing = false; });
+    disposables.addEventListener(window, 'pointercancel', () => { sim.isScrubbing = false; });
+    disposables.addEventListener(ui.timelineScrub, 'input', () => {
+      const pct = clamp(parseFloat(ui.timelineScrub.value), 0, 100);
+      if (pct >= 99.5) {
+        jumpToPhase(4);
+        return;
+      }
+      resetTransientFlightState(sim);
+      const nextT = (pct / 100) * ENTRY_DURATION;
+      sim.t = nextT;
+      sim.manualMode = false;
+      sim.autoBlend = nextT > 39.0 ? 1.0 - (nextT - 39.0) / 5.0 : 1.0;
+      const prof = sampleEntryProfile(nextT);
+      sim.pos.set(prof.canyonX, prof.alt, prof.zPos);
+      eulerTmp.set(prof.pitchRad, prof.headingYaw, prof.bankRoll, 'YXZ');
+      sim.quat.setFromEuler(eulerTmp);
+      forwardVec.set(0, 0, -1).applyQuaternion(sim.quat);
+      sim.vel.copy(forwardVec).multiplyScalar(prof.speed);
+      sim.throttle = prof.throttle;
+      sim.phase = prof.phase;
+      recomputeDerivedTelemetry(sim, { instant: true });
+      resetParticles();
+      snapCameraForPhase(sim.phase);
+    });
+
+    disposables.addEventListener(window, 'keydown', (e) => {
+      const tag = e.target?.tagName?.toUpperCase?.() || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const code = e.code;
+      sim.keys[code] = true;
+      if (FLIGHT_KEY_CODES.includes(code)) sim.soloIdleTimer = 0;
+      if (code === 'KeyR') {
+        jumpToPhase(1);
+      } else if (code === 'KeyC') {
+        sim.camModeIndex = (sim.camModeIndex + 1) % CAM_MODES.length;
+        showAlert(`CAMERA VIEW // ${CAM_MODES[sim.camModeIndex]}`);
+      } else if (code === 'KeyP') {
+        sim.paused = !sim.paused;
+        ui.btnPause.textContent = sim.paused ? '▶ Resume' : '❚❚ Pause';
+      } else if (sim.phase === 3 && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE'].includes(code)) {
+        sim.manualMode = true;
+        sim.phase = 4;
+        sim.minContactAgl = Math.max(0, sim.pos.y - marsHeightJS(sim.pos.x, sim.pos.z));
+        showAlert('MANUAL FLIGHT AUTHORITY ENGAGED');
+      }
+    });
+
+    disposables.addEventListener(window, 'keyup', (e) => {
+      sim.keys[e.code] = false;
+    });
+
+    disposables.addEventListener(window, 'blur', () => {
+      clearAllKeys(sim);
+    });
+
+    disposables.addEventListener(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        clearAllKeys(sim);
+      }
+    });
+
+    function syncSize() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      const pr = Math.min(window.devicePixelRatio || 1, 2);
+      starMat.uniforms.uPixelRatio.value = pr;
+      sparkMat.uniforms.uPixelRatio.value = pr;
+      dustMat.uniforms.uPixelRatio.value = pr;
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const resizeObserver = new ResizeObserver(syncSize);
+      resizeObserver.observe(document.documentElement || document.body);
+      disposables.trackResizeObserver(resizeObserver);
+    }
+    disposables.addEventListener(window, 'resize', syncSize);
+
+    function stepSimulation(rawDt) {
+      const dt = Math.max(0, rawDt);
+      if (sim.alertTimer > 0) {
+        sim.alertTimer -= dt;
+        if (sim.alertTimer <= 0) ui.alertBanner.classList.remove('show');
+      }
+
+      const prevPhase = sim.phase;
+      const hand = handSession.active ? handSession.latestInput : null;
+      const handLive = Boolean(hand?.active && Date.now() - (hand.updatedAt || 0) < 600);
+
+      if (!sim.manualMode && sim.t < ENTRY_DURATION) {
+        sim.t += dt;
+        sim.boostBurn = false;
+        sim.airbrakeActive = false;
+        const prof = sampleEntryProfile(sim.t);
+        sim.phase = prof.phase;
+        sim.autoBlend = sim.t > 39.0 ? clamp(1.0 - (sim.t - 39.0) / 5.0, 0, 1) : 1.0;
+
+        const targetPos = new THREE.Vector3(prof.canyonX, prof.alt, prof.zPos);
+        sim.pos.lerp(targetPos, 1.0 - Math.exp(-dt * 4.5));
+
+        eulerTmp.set(prof.pitchRad, prof.headingYaw, prof.bankRoll, 'YXZ');
+        qTarget.setFromEuler(eulerTmp);
+        sim.quat.slerp(qTarget, 1.0 - Math.exp(-dt * 3.8));
+
+        forwardVec.set(0, 0, -1).applyQuaternion(sim.quat);
+        const targetVel = forwardVec.clone().multiplyScalar(prof.speed);
+        targetVel.y = (prof.alt - sim.pos.y) * 1.4 - (sim.phase === 1 ? 180 : sim.phase === 2 ? 2200 : 1200);
+        sim.vel.lerp(targetVel, 1.0 - Math.exp(-dt * 4.0));
+        sim.throttle = mix(sim.throttle, prof.throttle, 1.0 - Math.exp(-dt * 3.0));
+
+        const targetOrbYaw = handLive ? clamp(hand.yaw * 0.65, -0.75, 0.75) : 0;
+        const targetOrbPitch = handLive ? clamp(hand.pitch * 0.45, -0.5, 0.5) : 0;
+        sim.handCamYaw = mix(sim.handCamYaw, targetOrbYaw, 1.0 - Math.exp(-dt * 5.0));
+        sim.handCamPitch = mix(sim.handCamPitch, targetOrbPitch, 1.0 - Math.exp(-dt * 5.0));
+
+        if (sim.t >= ENTRY_DURATION) {
+          sim.manualMode = true;
+          sim.autoBlend = 0.0;
+          sim.phase = 4;
+          sim.soloIdleTimer = 0;
+          sim.minContactAgl = Math.max(0, sim.pos.y - marsHeightJS(sim.pos.x, sim.pos.z));
+          forwardVec.set(0, 0, -1).applyQuaternion(sim.quat);
+          sim.vel.copy(forwardVec).multiplyScalar(390);
+          sim.throttle = 0.56;
+          showAlert('PHASE 4 // SOLO CHASE-CAM — FULL 6-DOF FLIGHT CONTROL ACTIVE');
+        }
+      } else {
+        sim.phase = 4;
+        sim.manualMode = true;
+        sim.autoBlend = 0.0;
+        sim.handCamYaw = mix(sim.handCamYaw, 0, 1.0 - Math.exp(-dt * 6.0));
+        sim.handCamPitch = mix(sim.handCamPitch, 0, 1.0 - Math.exp(-dt * 6.0));
+        sim.impactShake = Math.max(0, sim.impactShake - dt * 2.4);
+        sim.shieldFlash = Math.max(0, sim.shieldFlash - dt * 1.8);
+        sim.impactCooldown = Math.max(0, sim.impactCooldown - dt);
+
+        const anyFlightKey = FLIGHT_KEY_CODES.some((k) => Boolean(sim.keys[k])) || handLive;
+        if (anyFlightKey || sim.recoveryTimer > 0 || sim.breachResetTimer > 0) {
+          sim.soloIdleTimer = 0;
+        } else if (sim.autoLoop) {
+          sim.soloIdleTimer += dt;
+          if (sim.soloIdleTimer >= AUTO_LOOP_IDLE_SEC) {
+            jumpToPhase(1);
+            showAlert('ORBITAL LOOP // RE-ENTERING PHASE 1 AT 120 KM');
+            return;
+          }
+        }
+
+        sim.physAccum = Math.min(sim.physAccum + dt, FIXED_DT * 5);
+        while (sim.physAccum + 1e-12 >= FIXED_DT) {
+          const pdt = FIXED_DT;
+          sim.physAccum = Math.max(0, sim.physAccum - FIXED_DT);
+
+          if (sim.breachResetTimer > 0) {
+            sim.breachResetTimer = Math.max(0, sim.breachResetTimer - pdt);
+            sim.vel.multiplyScalar(0.95);
+            if (sim.breachResetTimer <= 1e-6) {
+              const zPos = sim.pos.z;
+              const canyonX = Math.sin(zPos * 0.000038) * 11500.0 + Math.sin(zPos * 0.00011) * 3200.0;
+              const safeGround = marsHeightJS(canyonX, zPos);
+              resetTransientFlightState(sim, { clearKeys: true });
+              sim.pos.set(canyonX, safeGround + 680, zPos);
+              eulerTmp.set(0.02, 0, 0, 'YXZ');
+              sim.quat.setFromEuler(eulerTmp);
+              sim.vel.set(0, 8, -320);
+              sim.throttle = 0.58;
+              sim.minContactAgl = 680;
+              recomputeDerivedTelemetry(sim, { instant: true });
+              resetParticles();
+              snapCameraForPhase(4);
+              showAlert('HULL INTEGRITY RESTORED // CANYON CORRIDOR');
+            }
+            continue;
+          }
+
+          let pIn = (sim.keys['KeyS'] || sim.keys['ArrowDown'] ? 1 : 0) - (sim.keys['KeyW'] || sim.keys['ArrowUp'] ? 1 : 0);
+          let rIn = (sim.keys['KeyA'] || sim.keys['ArrowLeft'] ? 1 : 0) - (sim.keys['KeyD'] || sim.keys['ArrowRight'] ? 1 : 0);
+          let yIn = (sim.keys['KeyQ'] ? 1 : 0) - (sim.keys['KeyE'] ? 1 : 0);
+
+          if (handLive) {
+            if (pIn === 0) pIn = clamp(hand.pitch, -1, 1);
+            if (rIn === 0) rIn = clamp(hand.roll, -1, 1);
+            if (yIn === 0) yIn = clamp(hand.yaw, -1, 1);
+          }
+
+          if (sim.keys['ShiftLeft'] || sim.keys['ShiftRight']) sim.throttle = clamp(sim.throttle + pdt * 0.55, 0, 1);
+          if (sim.keys['ControlLeft'] || sim.keys['ControlRight']) sim.throttle = clamp(sim.throttle - pdt * 0.55, 0, 1);
+
+          const handBoost = Boolean(handLive && hand.boost);
+          const handBrake = Boolean(handLive && hand.airbrake);
+          const spaceHeld = Boolean(sim.keys['Space']);
+
+          sim.boostBurn = handBoost || (spaceHeld && sim.throttle > 0.45);
+          sim.airbrakeActive = !sim.boostBurn && (handBrake || (spaceHeld && sim.throttle <= 0.45));
+          if (sim.boostBurn) sim.throttle = Math.max(sim.throttle, 0.88);
+
+          if (sim.recoveryTimer > 0) {
+            sim.recoveryTimer = Math.max(0, sim.recoveryTimer - pdt);
+            eulerTmp.setFromQuaternion(sim.quat, 'YXZ');
+            const recWeight = clamp(sim.recoveryTimer / 1.4, 0, 1);
+            const targetPitchCmd = clamp((0.26 - eulerTmp.x) * 2.8, -1, 1);
+            const targetRollCmd = clamp(-eulerTmp.z * 3.0, -1, 1);
+            pIn = mix(pIn, targetPitchCmd, recWeight);
+            rIn = mix(rIn, targetRollCmd, recWeight);
+            sim.throttle = Math.max(sim.throttle, 0.72);
+          }
+
+          sim.pitchCmd = mix(sim.pitchCmd, pIn, 1.0 - Math.exp(-pdt * 8.0));
+          sim.rollCmd = mix(sim.rollCmd, rIn, 1.0 - Math.exp(-pdt * 8.0));
+          sim.yawCmd = mix(sim.yawCmd, yIn, 1.0 - Math.exp(-pdt * 8.0));
+
+          sim.angVel.x = mix(sim.angVel.x, sim.pitchCmd * 1.35, 1.0 - Math.exp(-pdt * 6.5));
+          sim.angVel.z = mix(sim.angVel.z, sim.rollCmd * 2.15, 1.0 - Math.exp(-pdt * 7.5));
+          sim.angVel.y = mix(sim.angVel.y, sim.yawCmd * 0.85, 1.0 - Math.exp(-pdt * 6.0));
+
+          const dq = new THREE.Quaternion().setFromEuler(
+            new THREE.Euler(sim.angVel.x * pdt, sim.angVel.y * pdt, sim.angVel.z * pdt, 'YXZ')
+          );
+          sim.quat.multiply(dq).normalize();
+
+          forwardVec.set(0, 0, -1).applyQuaternion(sim.quat);
+          upVec.set(0, 1, 0).applyQuaternion(sim.quat);
+          rightVec.set(1, 0, 0).applyQuaternion(sim.quat);
+
+          const speed = Math.max(1.0, sim.vel.length());
+          const rho = getMarsDensity(sim.pos.y);
+          const effRho = Math.max(rho, 0.006);
+          const q = 0.5 * effRho * speed * speed;
+
+          relVel.copy(sim.vel).normalize();
+          const aoa = clamp(-relVel.dot(upVec), -0.45, 0.45);
+          const liftCoeff = 0.42 + aoa * 2.65;
+          const dragCoeff = 0.032 + aoa * aoa * 0.72 + (sim.airbrakeActive ? 0.28 : 0.0);
+
+          const wingArea = 165.0;
+          const mass = 26000.0;
+
+          const accel = new THREE.Vector3(0, -MARS_G, 0);
+          const maxThrustAccel = sim.boostBurn ? 40.0 : 21.0;
+          const effThrottleThrust = sim.airbrakeActive ? Math.min(sim.throttle, 0.14) : sim.throttle;
+          accel.addScaledVector(forwardVec, effThrottleThrust * maxThrustAccel);
+          if (sim.airbrakeActive) accel.addScaledVector(forwardVec, -18.0);
+
+          const liftAccel = (q * wingArea * liftCoeff) / mass;
+          const dragAccel = (q * wingArea * dragCoeff) / mass;
+          accel.addScaledVector(upVec, clamp(liftAccel, -18, 28));
+          accel.addScaledVector(relVel, -clamp(dragAccel, 0, 34));
+
+          const alignedVel = forwardVec.clone().multiplyScalar(speed);
+          sim.vel.lerp(alignedVel, clamp(pdt * 1.45, 0, 0.22));
+          sim.vel.addScaledVector(accel, pdt);
+
+          const nextSpeed = sim.vel.length();
+          if (nextSpeed < 95) sim.vel.setLength(95);
+          if (nextSpeed > 1180) sim.vel.setLength(1180);
+
+          sim.pos.addScaledVector(sim.vel, pdt);
+
+          let minAgl = Infinity;
+          let maxPen = 0;
+          let hitWx = sim.pos.x;
+          let hitWz = sim.pos.z;
+          let hitTerrainY = 0;
+          let hitLocalPt = null;
+          const clearance = CLEARANCE;
+
+          for (let ci = 0; ci < COLLISION_POINTS.length; ci++) {
+            contactLocalTmp.copy(COLLISION_POINTS[ci]).applyQuaternion(sim.quat);
+            const wx = sim.pos.x + contactLocalTmp.x;
+            const wy = sim.pos.y + contactLocalTmp.y;
+            const wz = sim.pos.z + contactLocalTmp.z;
+            const th = marsHeightJS(wx, wz);
+            const aglPt = wy - th;
+            if (aglPt < minAgl) minAgl = aglPt;
+            const pen = (th + clearance) - wy;
+            if (pen > maxPen) {
+              maxPen = pen;
+              hitWx = wx;
+              hitWz = wz;
+              hitTerrainY = th;
+              hitLocalPt = contactLocalTmp.clone();
+            }
+          }
+
+          sim.minContactAgl = Math.max(0, minAgl);
+
+          if (maxPen > 0 && hitLocalPt) {
+            const n = getTerrainNormalJS(hitWx, hitWz);
+            sim.pos.addScaledVector(n, maxPen + 0.6);
+            if (sim.pos.y < hitTerrainY + clearance + 1.5) {
+              sim.pos.y = hitTerrainY + clearance + 1.5;
+            }
+            const vn = Math.max(0, -sim.vel.dot(n));
+            emitImpactSparks(hitLocalPt, n, vn);
+            sim.shieldFlash = 1.0;
+            sim.impactShake = clamp(0.65 + vn * 0.012, 0.65, 2.2);
+            sim.gLoad = Math.min(11.5, sim.gLoad + 2.8 + vn * 0.035);
+            sound.playImpactThud(vn);
+
+            if (vn >= BREACH_VN_THRESHOLD) {
+              sim.breachResetTimer = BREACH_RESET_SEC;
+              sim.vel.multiplyScalar(0.18);
+              showAlert('HULL BREACH // EMERGENCY CANYON RESET INITIATED');
+            } else {
+              sim.vel.addScaledVector(n, Math.max(32, vn * 1.45));
+              if (sim.vel.y < 44) sim.vel.y = 44;
+              if (sim.impactCooldown <= 0) {
+                sim.recoveryTimer = RECOVERY_SEC;
+                sim.impactCooldown = IMPACT_COOLDOWN_SEC;
+                showAlert('OBSTACLE AVOIDANCE // AUTO-LEVEL RECOVERY ENGAGED');
+              }
+            }
+          }
+
+          if (sim.pos.y > 42000) {
+            sim.pos.y = 42000;
+            if (sim.vel.y > 0) sim.vel.y *= 0.9;
+          }
+        }
+
+        if (sim.minContactAgl < 80 && sim.breachResetTimer <= 0) {
+          sim.proxBeepTimer -= dt;
+          if (sim.proxBeepTimer <= 0) {
+            sound.playProximityBeep(sim.minContactAgl);
+            sim.proxBeepTimer = sim.minContactAgl < 35 ? 0.24 : 0.48;
+          }
+        } else {
+          sim.proxBeepTimer = 0;
+        }
+      }
+
+      if (sim.phase !== prevPhase) {
+        if (sim.phase === 2) showAlert('PHASE 2 // ATMOSPHERIC ENTRY — PEAK PLASMA HEATING');
+        if (sim.phase === 3) showAlert('PHASE 3 // PLASMA DISSIPATION — PREPARING SOLO HANDOFF');
+      }
+
+      recomputeDerivedTelemetry(sim, { instant: false, dt });
+      const speed = sim.vel.length();
+
+      shipRoot.position.set(0, 0, 0);
+      shipRoot.quaternion.copy(sim.quat);
+
+      leftWing.elevonPivot.rotation.x = sim.pitchCmd * 0.36 + sim.rollCmd * 0.28;
+      rightWing.elevonPivot.rotation.x = sim.pitchCmd * 0.36 - sim.rollCmd * 0.28;
+
+      const rcsActivity = sim.phase === 1 ? 0.35 : 0.0;
+      rcsJets.pitchDown.material.opacity = clamp((sim.pitchCmd < -0.1 ? 0.65 : rcsActivity), 0, 0.75);
+      rcsJets.pitchUp.material.opacity = clamp((sim.pitchCmd > 0.1 ? 0.65 : 0), 0, 0.75);
+      rcsJets.rollLeft.material.opacity = clamp((sim.rollCmd > 0.1 ? 0.65 : 0), 0, 0.75);
+      rcsJets.rollRight.material.opacity = clamp((sim.rollCmd < -0.1 ? 0.65 : 0), 0, 0.75);
+      rcsJets.retroPort.material.opacity = sim.airbrakeActive ? 0.85 : 0.0;
+      rcsJets.retroStbd.material.opacity = sim.airbrakeActive ? 0.85 : 0.0;
+
+      const boostVisual = sim.manualMode && sim.boostBurn ? 1.65 : 1.0;
+      const effThrottle = clamp((sim.phase === 2 ? Math.max(sim.throttle, 0.42) : sim.throttle) * boostVisual, 0.04, 1.65);
+      plumeUniforms.uThrottle.value = effThrottle;
+      plumeUniforms.uBoost.value = sim.boostBurn ? 1.0 : 0.0;
+      plumeUniforms.uTime.value += dt;
+      enginePlumes.forEach(({ plume, coreGlow }) => {
+        const sLen = 0.24 + effThrottle * 1.08;
+        plume.scale.set(0.68 + effThrottle * 0.38, 0.68 + effThrottle * 0.38, sLen);
+        coreGlow.scale.setScalar(0.58 + effThrottle * 0.45);
+      });
+
+      plasmaUniforms.uTime.value += dt;
+      plasmaUniforms.uHeat.value = sim.heat;
+      plasmaLight.position.set(0, -4, -12).applyQuaternion(sim.quat);
+      plasmaLight.intensity = sim.heat * 20.0;
+      syncHullThermalGlow();
+
+      sparkMat.uniforms.uHeat.value = Math.max(sim.heat, sim.shieldFlash);
+      const sPosAttr = sparkGeo.attributes.position;
+      const sLifeAttr = sparkGeo.attributes.aLife;
+      const aftDir = new THREE.Vector3(0, 0, 1).applyQuaternion(sim.quat);
+      const sideDir = new THREE.Vector3(1, 0, 0).applyQuaternion(sim.quat);
+      const downDir = new THREE.Vector3(0, -1, 0).applyQuaternion(sim.quat);
+
+      for (let i = 0; i < SPARK_COUNT; i++) {
+        sparkLife[i] -= dt / sparkMax[i];
+        if (sparkLife[i] <= 0 && sim.heat > 0.03) {
+          sparkLife[i] = 1.0;
+          const spreadX = (Math.random() - 0.5) * 20.0;
+          const noseZ = -15.5 + Math.random() * 16.0;
+          const spawn = new THREE.Vector3(spreadX, -0.9 + (Math.random() - 0.5) * 1.1, noseZ).applyQuaternion(sim.quat);
+          sparkPos[i * 3] = spawn.x;
+          sparkPos[i * 3 + 1] = spawn.y;
+          sparkPos[i * 3 + 2] = spawn.z;
+
+          const spd = 85 + Math.random() * 165 * (0.4 + sim.heat);
+          sparkVel[i * 3] = aftDir.x * spd + sideDir.x * (Math.random() - 0.5) * 24 + downDir.x * (Math.random() - 0.5) * 12;
+          sparkVel[i * 3 + 1] = aftDir.y * spd + sideDir.y * (Math.random() - 0.5) * 24 + downDir.y * (Math.random() - 0.5) * 12;
+          sparkVel[i * 3 + 2] = aftDir.z * spd + sideDir.z * (Math.random() - 0.5) * 24 + downDir.z * (Math.random() - 0.5) * 12;
+        } else {
+          sparkPos[i * 3] += sparkVel[i * 3] * dt;
+          sparkPos[i * 3 + 1] += sparkVel[i * 3 + 1] * dt;
+          sparkPos[i * 3 + 2] += sparkVel[i * 3 + 2] * dt;
+        }
+      }
+      sPosAttr.needsUpdate = true;
+      sLifeAttr.needsUpdate = true;
+
+      const dPosAttr = dustGeo.attributes.position;
+      const dLifeAttr = dustGeo.attributes.aLife;
+      const dustIntensity = sim.agl < 420 ? clamp(1.0 - sim.agl / 420, 0, 1) * clamp(speed / 160, 0.2, 1.2) : 0;
+
+      for (let i = 0; i < DUST_COUNT; i++) {
+        if (dustLife[i] > 0) {
+          dustLife[i] -= dt * 0.55;
+          dustPos[i * 3] += (dustVel[i * 3] - sim.vel.x * 0.4) * dt;
+          dustPos[i * 3 + 1] += (dustVel[i * 3 + 1] - sim.vel.y * 0.4) * dt;
+          dustPos[i * 3 + 2] += (dustVel[i * 3 + 2] - sim.vel.z * 0.4) * dt;
+        } else if (dustIntensity > 0.04 && Math.random() < dustIntensity * 0.32) {
+          dustLife[i] = 1.0;
+          dustPos[i * 3] = (Math.random() - 0.5) * 56;
+          dustPos[i * 3 + 1] = -sim.agl + 4 + Math.random() * 14;
+          dustPos[i * 3 + 2] = 12 + Math.random() * 42;
+          dustVel[i * 3] = (Math.random() - 0.5) * 35;
+          dustVel[i * 3 + 1] = 12 + Math.random() * 26 * dustIntensity;
+          dustVel[i * 3 + 2] = 35 + Math.random() * 45;
+        }
+      }
+      dPosAttr.needsUpdate = true;
+      dLifeAttr.needsUpdate = true;
+
+      const lowAltMix = smoothstep(52000, 11000, sim.pos.y);
+      terrainUniforms.uShipXZ.value.set(sim.pos.x, sim.pos.z);
+      terrainUniforms.uShipAlt.value = sim.pos.y;
+      terrainUniforms.uLowAltMix.value = lowAltMix;
+
+      for (let k = 0; k < terrainRings.length; k++) {
+        const r = terrainRings[k];
+        const snap = r.step * 2.0;
+        r.mat.uniforms.uRingSnap.value.set(
+          Math.floor(sim.pos.x / snap) * snap,
+          Math.floor(sim.pos.z / snap) * snap
+        );
+      }
+
+      const planetCenterY = -(R_MARS + sim.pos.y);
+      planetBaseMesh.position.set(0, planetCenterY, 0);
+      planetBaseMat.uniforms.uPlanetCenter.value.set(0, planetCenterY, 0);
+      planetBaseMat.uniforms.uShipXZ.value.set(sim.pos.x, sim.pos.z);
+      planetBaseMat.uniforms.uLowAltMix.value = lowAltMix;
+
+      atmosMesh.position.set(0, planetCenterY, 0);
+      atmosMat.uniforms.uPlanetCenter.value.set(0, planetCenterY, 0);
+      atmosMat.uniforms.uLowAltMix.value = lowAltMix;
+      starMat.uniforms.uFade.value = mix(1.0, 0.18, lowAltMix);
+
+      const desiredOffset = new THREE.Vector3();
+      const desiredLook = new THREE.Vector3();
+      let targetFov = 48;
+      const camMode = CAM_MODES[sim.camModeIndex];
+
+      if (sim.phase === 1 && camMode === 'CHASE') {
+        desiredOffset.set(24 + sim.handCamYaw * 24, 17 + sim.handCamPitch * 14, 46).applyQuaternion(sim.quat);
+        desiredLook.set(-4, -14, -58).applyQuaternion(sim.quat);
+        targetFov = 48;
+      } else if (sim.phase === 2 && camMode === 'CHASE') {
+        desiredOffset.set(20 + sim.handCamYaw * 22, 12 + sim.handCamPitch * 12, 30).applyQuaternion(sim.quat);
+        desiredLook.set(-2, -3, -18).applyQuaternion(sim.quat);
+        targetFov = 54 + sim.heat * 6;
+      } else if (sim.phase === 3 && camMode === 'CHASE') {
+        const u = clamp((sim.t - 32.0) / 12.0, 0, 1);
+        const s = u * u * (3 - 2 * u);
+        desiredOffset.set(
+          mix(20 + sim.handCamYaw * 18, 0, s),
+          mix(12 + sim.handCamPitch * 10, 8.8, s),
+          mix(30, 31, s)
+        ).applyQuaternion(sim.quat);
+        desiredLook.set(0, mix(-3, 2.2, s), -42).applyQuaternion(sim.quat);
+        targetFov = mix(58, 56, s);
+      } else if (camMode === 'WING') {
+        desiredOffset.set(16.5, 4.4, 16.5).applyQuaternion(sim.quat);
+        desiredLook.set(0, 0.4, -18).applyQuaternion(sim.quat);
+        targetFov = 56;
+      } else if (camMode === 'ORBITAL') {
+        desiredOffset.set(34, 22, 54);
+        desiredLook.set(0, -4, -30).applyQuaternion(sim.quat);
+        targetFov = 48;
+      } else if (camMode === 'NOSE') {
+        desiredOffset.set(0, 2.1, -9.2).applyQuaternion(sim.quat);
+        desiredLook.set(0, 1.5, -140).applyQuaternion(sim.quat);
+        targetFov = 64;
+      } else {
+        const speedNorm = clamp((speed - 180) / 700, 0, 1);
+        const lagBack = 29 + speedNorm * 7.5 + (sim.boostBurn ? 5.2 : 0);
+        desiredOffset.set(-sim.rollCmd * 3.2, 8.2 - sim.pitchCmd * 2.0, lagBack).applyQuaternion(sim.quat);
+        desiredLook.set(0, 2.4, -55).applyQuaternion(sim.quat);
+        targetFov = 54 + speedNorm * 12 + (sim.boostBurn ? 6.5 : 0);
+      }
+
+      const camSpring = sim.phase === 4 ? 6.8 : 2.8;
+      sim.camLocalPos.lerp(desiredOffset, 1.0 - Math.exp(-dt * camSpring));
+      sim.camLookLocal.lerp(desiredLook, 1.0 - Math.exp(-dt * (camSpring + 2.0)));
+      sim.camFov = mix(sim.camFov, targetFov, 1.0 - Math.exp(-dt * 4.5));
+
+      const shakeMag = sim.heat * 0.40 + clamp(sim.dynQ / 24000, 0, 0.35) + (sim.manualMode && sim.boostBurn ? 0.22 : 0) + sim.impactShake;
+      const tNow = performance.now() * 0.032;
+      const sx = (Math.sin(tNow * 1.7) + Math.cos(tNow * 3.1)) * 0.5 * shakeMag;
+      const sy = (Math.cos(tNow * 2.1) + Math.sin(tNow * 3.9)) * 0.5 * shakeMag;
+
+      camera.position.copy(sim.camLocalPos).add(new THREE.Vector3(sx, sy, 0));
+      if (sim.phase === 4 && camMode === 'CHASE') {
+        const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(sim.quat);
+        camera.up.lerp(camUp, 1.0 - Math.exp(-dt * 5.0));
+      } else {
+        camera.up.lerp(new THREE.Vector3(0, 1, 0), 1.0 - Math.exp(-dt * 3.5));
+      }
+      camera.lookAt(sim.camLookLocal);
+      if (Math.abs(camera.fov - sim.camFov) > 0.05) {
+        camera.fov = sim.camFov;
+        camera.updateProjectionMatrix();
+      }
+
+      sound.update(sim.heat, sim.dynQ, sim.throttle);
+    }
+
+    function updateHud() {
+      ui.tAlt.textContent = sim.pos.y >= 10000
+        ? `${(sim.pos.y / 1000).toFixed(1)} km`
+        : `${(sim.pos.y / 1000).toFixed(2)} km`;
+      ui.tAgl.textContent = sim.agl >= 1000
+        ? `${(sim.agl / 1000).toFixed(2)} km`
+        : `${Math.round(sim.agl)} m`;
+      ui.tVel.textContent = `${Math.round(sim.vel.length())} m/s`;
+      ui.tMach.textContent = `M ${sim.mach.toFixed(1)}`;
+
+      ui.tTemp.textContent = `${Math.round(sim.hullTemp)} K`;
+      ui.tTemp.className = `t-val ${sim.hullTemp > 1300 ? 'hot' : sim.hullTemp > 750 ? 'warm' : ''}`;
+      ui.barTemp.style.width = `${clamp((sim.hullTemp - 240) / 1950, 0, 1) * 100}%`;
+
+      ui.tGload.textContent = `${sim.gLoad.toFixed(2)} G`;
+      ui.tDynQ.textContent = `${(sim.dynQ / 1000).toFixed(1)} kPa`;
+      ui.tThr.textContent = `${Math.round(sim.throttle * 100)}%`;
+      ui.barThr.style.width = `${clamp(sim.throttle, 0, 1) * 100}%`;
+
+      ui.thermalVignette.style.opacity = `${clamp(sim.heat * 0.92, 0, 0.92)}`;
+      ui.shieldVignette.style.opacity = `${clamp(sim.shieldFlash * 0.88, 0, 0.88)}`;
+
+      if (sim.breachResetTimer > 0) {
+        ui.proxWarning.textContent = '✕ HULL BREACH · EMERGENCY CANYON RESET ✕';
+        ui.proxWarning.className = 'prox-warning active breach';
+      } else if (sim.recoveryTimer > 0) {
+        ui.proxWarning.textContent = `⚡ OBSTACLE AVOIDANCE · AUTO-RECOVERY (${Math.round(sim.agl)}m) ⚡`;
+        ui.proxWarning.className = 'prox-warning active recovery';
+      } else if (sim.phase === 4 && sim.agl < 80) {
+        ui.proxWarning.textContent = `▲ TERRAIN PROXIMITY · PULL UP (${Math.round(sim.agl)}m) ▲`;
+        ui.proxWarning.className = 'prox-warning active';
+      } else {
+        ui.proxWarning.className = 'prox-warning';
+      }
+
+      ui.phaseDesc.textContent = PHASE_DESCRIPTIONS[sim.phase];
+      ui.camLabel.textContent = `CAM: ${CAM_MODES[sim.camModeIndex]}`;
+      ui.phaseBtns.forEach((b) => {
+        b.classList.toggle('active', parseInt(b.dataset.phase, 10) === sim.phase);
+      });
+
+      if (sim.manualMode) {
+        if (sim.breachResetTimer > 0) {
+          ui.modeBadge.textContent = 'HULL BREACH';
+          ui.modeBadge.className = 'mode-badge plasma';
+        } else if (sim.recoveryTimer > 0) {
+          ui.modeBadge.textContent = 'RECOVERY';
+          ui.modeBadge.className = 'mode-badge warm';
+        } else if (sim.boostBurn) {
+          ui.modeBadge.textContent = 'BOOST BURN';
+          ui.modeBadge.className = 'mode-badge plasma';
+        } else if (sim.airbrakeActive) {
+          ui.modeBadge.textContent = 'AIRBRAKE';
+          ui.modeBadge.className = 'mode-badge warm';
+        } else {
+          ui.modeBadge.textContent = 'SOLO MANUAL';
+          ui.modeBadge.className = 'mode-badge manual';
+        }
+      } else if (sim.phase === 2) {
+        ui.modeBadge.textContent = 'PEAK PLASMA';
+        ui.modeBadge.className = 'mode-badge plasma';
+      } else {
+        ui.modeBadge.textContent = 'ORBITAL AUTO';
+        ui.modeBadge.className = 'mode-badge';
+      }
+
+      ui.reticleWrap.classList.toggle('visible', sim.phase === 4);
+      if (sim.phase === 4) {
+        const e = new THREE.Euler().setFromQuaternion(sim.quat, 'YXZ');
+        const rollDeg = -THREE.MathUtils.radToDeg(e.z);
+        const pitchPx = clamp(THREE.MathUtils.radToDeg(e.x) * 2.2, -55, 55);
+        ui.horizonGroup.setAttribute('transform', `rotate(${rollDeg.toFixed(1)}) translate(0 ${pitchPx.toFixed(1)})`);
+      }
+
+      if (!sim.isScrubbing) {
+        const pct = sim.manualMode ? 100 : clamp((sim.t / ENTRY_DURATION) * 100, 0, 100);
+        ui.timelineScrub.value = pct.toFixed(1);
+      }
+      ui.scrubLabel.textContent = sim.manualMode
+        ? (sim.autoLoop ? `LOOP ${Math.max(0, Math.ceil(AUTO_LOOP_IDLE_SEC - sim.soloIdleTimer))}s` : 'SOLO LIVE')
+        : `T+${sim.t.toFixed(1)}s`;
+
+      const spaceMode = sim.throttle > 0.45 ? 'Boost' : 'Airbrake';
+      ui.controlsHint.textContent =
+        `W/S Pitch · A/D Roll · Q/E Yaw · Shift/Ctrl Throttle · Space ${spaceMode} · C Camera (${CAM_MODES[sim.camModeIndex]}) · R Reset Orbit · Pinch Boost / Fist Brake`;
+    }
+
+    function createFrozenHtmlSnapshot() {
+      eulerTmp.setFromQuaternion(sim.quat, 'YXZ');
+      const rollDeg = -THREE.MathUtils.radToDeg(eulerTmp.z);
+      const pitchDeg = THREE.MathUtils.radToDeg(eulerTmp.x);
+      const proxState = sim.breachResetTimer > 0
+        ? 'breach'
+        : sim.recoveryTimer > 0
+          ? 'recovery'
+          : sim.phase === 4 && sim.agl < 80
+            ? 'proximity'
+            : 'none';
+      const modeBadge = sim.manualMode
+        ? sim.breachResetTimer > 0
+          ? { text: 'HULL BREACH', variant: 'plasma' }
+          : sim.recoveryTimer > 0
+            ? { text: 'RECOVERY', variant: 'warm' }
+            : sim.boostBurn
+              ? { text: 'BOOST BURN', variant: 'plasma' }
+              : sim.airbrakeActive
+                ? { text: 'AIRBRAKE', variant: 'warm' }
+                : { text: 'SOLO MANUAL', variant: 'manual' }
+        : sim.phase === 2
+          ? { text: 'PEAK PLASMA', variant: 'plasma' }
+          : { text: 'ORBITAL AUTO', variant: '' };
+
+      return Object.freeze({
+        t: sim.t,
+        phase: sim.phase,
+        phaseDescription: PHASE_DESCRIPTIONS[sim.phase],
+        paused: sim.paused,
+        autoLoop: sim.autoLoop,
+        manualMode: sim.manualMode,
+        autoBlend: sim.autoBlend,
+        soloIdleTimer: sim.soloIdleTimer,
+        camMode: CAM_MODES[sim.camModeIndex],
+        camModeIndex: sim.camModeIndex,
+        isScrubbing: sim.isScrubbing,
+        altitude: sim.pos.y,
+        agl: sim.agl,
+        minContactAgl: sim.minContactAgl,
+        speed: sim.vel.length(),
+        mach: sim.mach,
+        hullTemp: sim.hullTemp,
+        heat: sim.heat,
+        gLoad: sim.gLoad,
+        dynQ: sim.dynQ,
+        throttle: sim.throttle,
+        boostBurn: sim.boostBurn,
+        airbrakeActive: sim.airbrakeActive,
+        recoveryTimer: sim.recoveryTimer,
+        breachResetTimer: sim.breachResetTimer,
+        impactShake: sim.impactShake,
+        shieldFlash: sim.shieldFlash,
+        pitchCmd: sim.pitchCmd,
+        rollCmd: sim.rollCmd,
+        yawCmd: sim.yawCmd,
+        rollDeg,
+        pitchDeg,
+        alertMessage: sim.alertMessage,
+        alertVisible: sim.alertTimer > 0,
+        proxState,
+        modeBadge: Object.freeze(modeBadge),
+        scrubPct: sim.manualMode ? 100 : clamp((sim.t / ENTRY_DURATION) * 100, 0, 100),
+        scrubLabel: sim.manualMode
+          ? (sim.autoLoop ? `LOOP ${Math.max(0, Math.ceil(AUTO_LOOP_IDLE_SEC - sim.soloIdleTimer))}s` : 'SOLO LIVE')
+          : `T+${sim.t.toFixed(1)}s`,
+        spaceMode: sim.throttle > 0.45 ? 'Boost' : 'Airbrake',
+        pos: Object.freeze({ x: sim.pos.x, y: sim.pos.y, z: sim.pos.z }),
+        vel: Object.freeze({ x: sim.vel.x, y: sim.vel.y, z: sim.vel.z }),
+        quat: Object.freeze({ x: sim.quat.x, y: sim.quat.y, z: sim.quat.z, w: sim.quat.w }),
+        handCamYaw: sim.handCamYaw,
+        handCamPitch: sim.handCamPitch,
+        resetEpoch: sim.resetEpoch,
+      });
+    }
+
+    let disposed = false;
+    const simId = `ares_standalone_${Date.now()}`;
+    if (!Array.isArray(window.__ARES_LIFECYCLE_LOG__)) {
+      window.__ARES_LIFECYCLE_LOG__ = [];
+    }
+    const lifecycleEntry = {
+      id: simId,
+      mountedAt: Date.now(),
+      disposedAt: null,
+      disposedStats: null,
+    };
+    window.__ARES_LIFECYCLE_LOG__.push(lifecycleEntry);
+
+    function dispose() {
+      if (disposed) {
+        return { disposed: disposables.isDisposed(), stats: disposables.getStats() };
+      }
+      disposed = true;
+      if (sunLight.shadow?.map) {
+        disposables.trackDisposable(sunLight.shadow.map);
+        sunLight.shadow.map.dispose?.();
+        sunLight.shadow.map = null;
+      }
+      trackedShadowMap = null;
+      disposables.dispose();
+      const stats = disposables.getStats();
+      lifecycleEntry.disposedAt = Date.now();
+      lifecycleEntry.disposedStats = stats;
+      return { disposed: disposables.isDisposed(), stats };
+    }
+
+    window.__ARES_SIM_DIAG__ = {
+      id: simId,
+      getSnapshot: () => createFrozenHtmlSnapshot(),
+      getDisposablesStats: () => disposables.getStats(),
+      isDisposed: () => disposables.isDisposed(),
+    };
+    window.__ARES_DISPOSE__ = dispose;
+
+    disposables.addEventListener(window, 'pagehide', dispose);
+    disposables.addEventListener(window, 'beforeunload', dispose);
+
+    let lastTs = performance.now();
+    function animate(now) {
+      if (disposed) return;
+      disposables.requestAnimationFrame(animate);
+      const ts = typeof now === 'number' ? now : performance.now();
+      const dt = Math.max(0, Math.min((ts - lastTs) / 1000, 0.05));
+      lastTs = ts;
+
+      if (!sim.paused) {
+        stepSimulation(dt);
+      }
+      syncHullThermalGlow();
+      updateHud();
+      renderer.render(scene, camera);
+      if (!trackedShadowMap && sunLight.shadow?.map) {
+        trackedShadowMap = sunLight.shadow.map;
+        disposables.trackDisposable(trackedShadowMap);
+      }
+    }
+
+    disposables.requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

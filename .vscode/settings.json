@@ -1,0 +1,5 @@
+{
+  "github-actions.workflows.pinned.refresh.enabled": false,
+  "github-actions.org-secrets.enabled": false,
+  "github-actions.remote-name": "origin"
+}

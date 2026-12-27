@@ -1,0 +1,1594 @@
+/* ═══════════════════════════════════════════════════════════
+   DOER OS | MEDIA ORBIT — Deep Space Glassmorphism Cockpit
+   Theme: Obsidian #050508 · Cosmic Purple #1a0d2e · Telemetry #FF5A00
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --orbit-bg-obsidian: #050508;
+  --orbit-bg-nebula: #1a0d2e;
+  --orbit-glass-bg: rgba(255, 255, 255, 0.05);
+  --orbit-glass-strong: rgba(10, 11, 18, 0.72);
+  --orbit-glass-border: rgba(255, 255, 255, 0.10);
+  --orbit-glass-border-bright: rgba(255, 255, 255, 0.18);
+  --orbit-accent: #FF5A00;
+  --orbit-accent-glow: rgba(255, 90, 0, 0.42);
+  --orbit-accent-soft: rgba(255, 90, 0, 0.14);
+  --orbit-ambient-tint: #6d28d9;
+  --orbit-text-primary: #F8FAFC;
+  --orbit-text-muted: rgba(203, 213, 225, 0.72);
+  --orbit-dock-clearance: 108px;
+}
+
+/* ── Desktop 16:9 Viewport Lock (ZERO unnecessary outer scroll) ── */
+@media (min-width: 1024px) {
+  .app-shell.app-shell-media {
+    padding: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+
+  .dashboard-shell.dashboard-shell-media {
+    max-width: none !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .page-scene-media-focus {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .media-focus-shell {
+    flex: 1 1 auto !important;
+    height: 100% !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+}
+
+.app-shell.app-shell-media {
+  padding: 0 !important;
+  background-color: transparent;
+}
+
+.media-focus-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.media-focus-shell::before {
+  opacity: 0 !important;
+}
+
+/* ── Root 3-Zone Spatial Cockpit (no z-index trap so mix-blend-mode: screen blends Saturn over cosmos!) ── */
+.media-orbit-cockpit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 14px clamp(14px, 2vw, 24px) var(--orbit-dock-clearance);
+  gap: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--orbit-text-primary);
+}
+
+.media-orbit-ambient-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 33% 50%, color-mix(in srgb, var(--orbit-ambient-tint, #6d28d9) 26%, transparent) 0%, transparent 50%),
+    radial-gradient(circle at 80% 18%, rgba(26, 13, 46, 0.46) 0%, transparent 45%);
+  transition: background 0.8s ease, opacity 0.6s ease;
+}
+
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .media-orbit-ambient-glow {
+    background:
+      radial-gradient(circle at 33% 50%, rgba(109, 40, 217, 0.22) 0%, transparent 50%),
+      radial-gradient(circle at 80% 18%, rgba(26, 13, 46, 0.46) 0%, transparent 45%);
+  }
+}
+
+/* ── 1. Slim Single-Row Top Pill Bar ── */
+.media-orbit-topbar {
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 46px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 9999px;
+  background: rgba(6, 8, 16, 0.22);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: opacity 700ms ease, filter 700ms ease, border-color 220ms ease;
+}
+
+.media-orbit-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: transparent;
+  border: none;
+  padding: 4px 8px 4px 4px;
+  color: var(--orbit-text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: 9999px;
+  transition: background 180ms ease;
+}
+
+.media-orbit-brand:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.media-orbit-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  background: radial-gradient(circle at 30% 25%, #2b1846 0%, #090910 80%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 12px rgba(255, 90, 0, 0.25);
+  flex-shrink: 0;
+}
+
+.media-orbit-brand-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.media-orbit-brand-sep {
+  color: rgba(255, 255, 255, 0.28);
+  font-weight: 400;
+}
+
+.media-orbit-brand-sub {
+  color: var(--orbit-text-muted);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.media-orbit-nav-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.media-orbit-nav-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.media-orbit-nav-pill {
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.78);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.media-orbit-nav-pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.media-orbit-nav-pill.is-active {
+  background: var(--orbit-accent);
+  color: #ffffff;
+  border-color: rgba(255, 138, 76, 0.65);
+  box-shadow: 0 0 18px var(--orbit-accent-glow);
+}
+
+.media-orbit-status-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.media-orbit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: rgba(226, 232, 240, 0.86);
+  background: var(--orbit-glass-bg);
+  border: 1px solid var(--orbit-glass-border);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+button.media-orbit-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--orbit-glass-border-bright);
+  color: #ffffff;
+}
+
+.media-orbit-chip-user {
+  cursor: default;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+.media-orbit-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(226, 232, 240, 0.5);
+  flex-shrink: 0;
+}
+
+.media-orbit-chip.is-active {
+  background: var(--orbit-accent-soft);
+  border-color: rgba(255, 90, 0, 0.58);
+  color: #FFD1B8;
+  box-shadow: 0 0 14px rgba(255, 90, 0, 0.24);
+}
+
+.media-orbit-chip.is-active .media-orbit-chip-dot {
+  background: var(--orbit-accent);
+  box-shadow: 0 0 8px var(--orbit-accent);
+}
+
+/* Overflow Menu */
+.media-orbit-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.media-orbit-icon-chip {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--orbit-glass-border);
+  background: var(--orbit-glass-bg);
+  color: #E2E8F0;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.media-orbit-icon-chip:hover,
+.media-orbit-icon-chip[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--orbit-glass-border-bright);
+  color: #ffffff;
+}
+
+.media-orbit-overflow-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 150;
+  min-width: 210px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(10, 11, 18, 0.92);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.media-orbit-overflow-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #E2E8F0;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.media-orbit-overflow-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.media-orbit-overflow-item.is-accent {
+  color: #FFBA94;
+}
+
+/* ── 2. Main Split Grid (~65% Stage / ~35% Sidebar) ── */
+.media-orbit-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── Left / Center Main Stage — Open Infinite Cosmos (NO dashboard box!) ── */
+.media-orbit-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: clamp(10px, 1.8vh, 18px);
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(12px, 1.8vw, 20px);
+  border-radius: 0;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+
+@supports not (background: color-mix(in srgb, red 50%, transparent)) {
+  .media-orbit-stage {
+    background: transparent !important;
+  }
+}
+
+.media-orbit-wave-slot {
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.media-orbit-ring-slot {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+}
+
+/* Inline dismissible embed error toast — anchored clear of Saturn orbit rings */
+.media-orbit-embed-toast {
+  position: absolute;
+  top: 126px;
+  right: 14px;
+  left: auto;
+  bottom: auto;
+  max-width: min(360px, calc(100% - 28px));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(16, 12, 20, 0.9);
+  border: 1px solid rgba(255, 90, 0, 0.42);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+  font-size: 12px;
+  color: #FFE4D4;
+}
+
+.media-orbit-embed-toast-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-orbit-embed-toast-btn {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.media-orbit-embed-toast-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Bottom metadata typography — strictly horizontal single-line on desktop */
+.media-orbit-meta-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.media-orbit-meta-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.media-orbit-title {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.05rem, 1.75vw, 1.48rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.media-orbit-title-main {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-orbit-title-sep {
+  color: rgba(255, 255, 255, 0.35);
+  font-weight: 400;
+  margin: 0 8px;
+  flex-shrink: 0;
+}
+
+.media-orbit-title-artist {
+  color: rgba(226, 232, 240, 0.72);
+  font-weight: 500;
+  min-width: 0;
+  flex: 0 2 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-orbit-meta-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.media-orbit-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(226, 232, 240, 0.8);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-orbit-meta-pill.is-live {
+  color: #FFD1B8;
+  background: rgba(255, 90, 0, 0.16);
+  border-color: rgba(255, 90, 0, 0.45);
+}
+
+.media-orbit-meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.media-orbit-stage-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 232, 240, 0.84);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 140ms ease;
+}
+
+.media-orbit-stage-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.media-orbit-stage-btn.is-liked {
+  color: #FB7185;
+  border-color: rgba(251, 113, 133, 0.48);
+  background: rgba(251, 113, 133, 0.14);
+}
+
+.media-orbit-source-pill {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.72);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
+}
+
+/* ── 3. Right Rail Glass Sidebar ── */
+.media-orbit-rail {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: opacity 700ms ease, filter 700ms ease;
+}
+
+.orbit-sidebar-thumb-overlay {
+  opacity: 0;
+}
+
+.orbit-sidebar-row:hover .orbit-sidebar-thumb-overlay,
+.orbit-sidebar-row:focus-visible .orbit-sidebar-thumb-overlay,
+.orbit-sidebar-thumb-overlay.is-active {
+  opacity: 1 !important;
+}
+
+.orbit-sidebar-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.orbit-sidebar-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.orbit-sidebar-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.orbit-sidebar-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+
+.orbit-sidebar-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 90, 0, 0.55);
+}
+
+/* Toast feedback for Share link */
+.media-orbit-share-toast {
+  position: fixed;
+  top: 70px;
+  right: 24px;
+  z-index: 200;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  background: rgba(10, 11, 18, 0.92);
+  border: 1px solid rgba(255, 90, 0, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 16px rgba(255, 90, 0, 0.25);
+  color: #FFE4D4;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* ── Flow Mode Idle Dimming (Hyper Focus + Playing + 10s idle) ── */
+.media-orbit-dock .orbit-dock-track,
+.media-orbit-dock .orbit-dock-right,
+.media-orbit-dock .orbit-dock-progress,
+.media-orbit-dock .orbit-dock-controls > button:not(.orbit-dock-play-btn) {
+  transition: opacity 700ms ease;
+}
+
+.is-flow-dimmed .media-orbit-topbar,
+.is-flow-dimmed .media-orbit-rail {
+  opacity: 0.56;
+}
+
+.is-flow-dimmed .media-orbit-topbar:hover,
+.is-flow-dimmed .media-orbit-topbar:focus-within,
+.is-flow-dimmed .media-orbit-rail:hover,
+.is-flow-dimmed .media-orbit-rail:focus-within {
+  opacity: 1;
+}
+
+html.is-flow-dimmed .media-orbit-dock .orbit-dock-track,
+html.is-flow-dimmed .media-orbit-dock .orbit-dock-right,
+html.is-flow-dimmed .media-orbit-dock .orbit-dock-progress,
+html.is-flow-dimmed .media-orbit-dock .orbit-dock-controls > button:not(.orbit-dock-play-btn) {
+  opacity: 0.56;
+}
+
+html.is-flow-dimmed .media-orbit-dock:hover .orbit-dock-track,
+html.is-flow-dimmed .media-orbit-dock:hover .orbit-dock-right,
+html.is-flow-dimmed .media-orbit-dock:hover .orbit-dock-progress,
+html.is-flow-dimmed .media-orbit-dock:hover .orbit-dock-controls > button:not(.orbit-dock-play-btn),
+html.is-flow-dimmed .media-orbit-dock:focus-within .orbit-dock-track,
+html.is-flow-dimmed .media-orbit-dock:focus-within .orbit-dock-right,
+html.is-flow-dimmed .media-orbit-dock:focus-within .orbit-dock-progress,
+html.is-flow-dimmed .media-orbit-dock:focus-within .orbit-dock-controls > button:not(.orbit-dock-play-btn) {
+  opacity: 1;
+}
+
+/* ── Draggable Frosted Popout Mini-Player ── */
+.media-orbit-popout {
+  position: fixed;
+  z-index: 120;
+  width: 244px;
+  border-radius: 20px;
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: rgba(10, 11, 18, 0.86);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #F8FAFC;
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.media-orbit-popout.is-dragging {
+  cursor: grabbing;
+  border-color: rgba(255, 90, 0, 0.55);
+}
+
+.media-orbit-popout-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.media-orbit-popout-drag {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(203, 213, 225, 0.72);
+  cursor: grab;
+  touch-action: none;
+  padding: 2px 0;
+}
+
+.media-orbit-popout-drag:active {
+  cursor: grabbing;
+}
+
+.media-orbit-popout-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: #E2E8F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.media-orbit-popout-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.media-orbit-popout-meta {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.media-orbit-popout-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-orbit-popout-artist {
+  font-size: 11px;
+  color: rgba(203, 213, 225, 0.68);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-orbit-popout-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.media-orbit-popout-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #E2E8F0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.media-orbit-popout-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.media-orbit-popout-btn.is-primary {
+  width: 38px;
+  height: 38px;
+  border: none;
+  background: var(--orbit-accent);
+  color: #ffffff;
+  box-shadow: 0 0 18px var(--orbit-accent-glow);
+}
+
+.media-orbit-popout-btn.is-primary:hover {
+  filter: brightness(1.08);
+}
+
+/* Focus-visible consistency */
+.media-orbit-cockpit button:focus-visible,
+.media-orbit-popout button:focus-visible,
+.media-orbit-dock button:focus-visible {
+  outline: 2px solid var(--orbit-accent);
+  outline-offset: 2px;
+}
+
+/* ── Tablet / Narrow Laptop (< 1024px) — Stack & Allow Scroll ── */
+@media (max-width: 1023px) {
+  .app-shell.app-shell-media {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  .media-orbit-cockpit {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 12px 14px 116px;
+  }
+
+  .media-orbit-topbar {
+    flex-wrap: wrap;
+    border-radius: 20px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .media-orbit-nav-pills {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .media-orbit-grid {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+
+  .media-orbit-stage {
+    min-height: 410px;
+  }
+
+  .media-orbit-rail {
+    height: auto;
+    min-height: 440px;
+    max-height: 62vh;
+  }
+}
+
+/* ── Mobile (< 768px) — Inside Doer Mobile Shell ── */
+@media (max-width: 767px) {
+  .mobile-page-container-media {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 0 !important;
+  }
+
+  .mobile-page-container-media .media-focus-heading-mobile {
+    display: none !important;
+  }
+
+  .media-orbit-cockpit {
+    min-height: 0;
+    padding: 10px 10px 176px;
+    gap: 10px;
+  }
+
+  .media-orbit-topbar {
+    border-radius: 16px;
+    padding: 6px 8px;
+  }
+
+  .media-orbit-brand-sub,
+  .media-orbit-brand-sep,
+  .media-orbit-nav-pills,
+  .media-orbit-chip-user {
+    display: none;
+  }
+
+  .media-orbit-stage {
+    min-height: 360px;
+    padding: 12px;
+    border-radius: 18px;
+  }
+
+  .media-orbit-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .media-orbit-meta-slot {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .media-orbit-source-pill {
+    display: none;
+  }
+
+  .media-orbit-rail {
+    max-height: none;
+    min-height: 420px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   v18 — REFERENCE NEBULA & 60FPS AUDIO REACTIVITY OVERRIDES
+   Driven by --react-bass / --react-mid / --react-treble / --react-energy / --react-beat
+   ═══════════════════════════════════════════════════════════ */
+
+.media-orbit-cockpit {
+  --react-bass: 0.08;
+  --react-mid: 0.08;
+  --react-treble: 0.06;
+  --react-energy: 0.08;
+  --react-beat: 0.04;
+  --react-bar-1: 0.45;
+  --react-bar-2: 0.65;
+  --react-bar-3: 0.52;
+  --react-bar-4: 0.78;
+}
+
+/* Fully transparent Media Orbit backdrop — Doer OS live CosmosStarfield shines straight through */
+.media-orbit-ambient-glow {
+  background: transparent !important;
+  opacity: 0 !important;
+  display: none;
+}
+
+.media-orbit-starfield {
+  display: none;
+}
+
+/* Reference top bar: glowing orange dot + stacked DOER OS / Media Orbit */
+.media-orbit-live-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #FF5A00;
+  box-shadow: 0 0 calc(8px + var(--react-beat, 0.04) * 12px) rgba(255, 90, 0, 0.95);
+  flex-shrink: 0;
+}
+
+.media-orbit-brand-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.08;
+}
+
+.media-orbit-brand-title {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #FFFFFF;
+}
+
+.media-orbit-brand-sub {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(203, 213, 225, 0.68);
+}
+
+.media-orbit-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.media-orbit-nav-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: #FFE5D4;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+}
+
+/* Glowing orange mini-equalizer + refresh pill matching top-right of reference */
+.media-orbit-eq-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 160, 108, 0.6);
+  background: linear-gradient(135deg, #FF5A00, #FF7B2C);
+  color: #FFFFFF;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 0 calc(12px + var(--react-bass, 0.08) * 14px) rgba(255, 90, 0, 0.55);
+  transition: transform 160ms ease, filter 160ms ease;
+}
+
+.media-orbit-eq-pill:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.media-orbit-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.media-orbit-eq-bars i {
+  display: block;
+  width: 2.5px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  transform-origin: bottom;
+  will-change: transform;
+}
+
+/* Stage: relative positioning for flowing ribbon backdrop + centered orbit composition */
+.media-orbit-stage {
+  position: relative;
+  overflow: hidden;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.media-orbit-ribbon-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: calc(0.62 + var(--react-energy, 0.08) * 0.38);
+}
+
+.media-orbit-wave-slot,
+.media-orbit-meta-slot,
+.media-orbit-embed-toast {
+  position: relative;
+  z-index: 2;
+}
+
+.media-orbit-ring-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.5vw, 22px);
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Floating hairline HUD mini-oscilloscope boxes pinned cleanly inside stage edges */
+.media-orbit-scope {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 88px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: rgba(12, 10, 22, 0.42);
+  border: 1px solid rgba(255, 224, 198, 0.16);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 4px 5px 12px;
+  box-sizing: border-box;
+  box-shadow: 0 0 calc(8px + var(--react-mid, 0.08) * 14px) rgba(255, 90, 0, 0.12);
+}
+
+.media-orbit-scope-left {
+  left: 10px;
+}
+
+.media-orbit-scope-right {
+  right: 10px;
+}
+
+.media-orbit-scope-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.media-orbit-scope-label {
+  position: absolute;
+  bottom: 2px;
+  left: 6px;
+  right: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 210, 178, 0.72);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-orbit-scope-corner {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-color: rgba(255, 148, 84, 0.75);
+  border-style: solid;
+  border-width: 0;
+}
+.media-orbit-scope-corner.tl { top: -1px; left: -1px; border-top-width: 1.5px; border-left-width: 1.5px; }
+.media-orbit-scope-corner.tr { top: -1px; right: -1px; border-top-width: 1.5px; border-right-width: 1.5px; }
+.media-orbit-scope-corner.bl { bottom: -1px; left: -1px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+.media-orbit-scope-corner.br { bottom: -1px; right: -1px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
+/* Hide side mini-scopes cleanly on tighter widths so orbit ring never clips */
+@media (max-width: 1220px) {
+  .media-orbit-scope {
+    display: none;
+  }
+}
+
+/* Centered editorial hero typography below the Saturn ring */
+.media-orbit-meta-centered {
+  justify-content: center !important;
+  text-align: center;
+  flex-direction: column;
+  align-items: center !important;
+  padding-top: 2px !important;
+  border-top: none !important;
+  background: transparent !important;
+}
+
+.media-orbit-meta-centered .media-orbit-meta-copy {
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 780px;
+}
+
+.media-orbit-meta-centered .media-orbit-title {
+  justify-content: center;
+  font-size: clamp(0.98rem, 1.52vw, 1.32rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.75);
+  width: 100%;
+  max-width: 100%;
+}
+
+.media-orbit-inline-heart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 232, 240, 0.72);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 180ms ease;
+}
+
+.media-orbit-inline-heart:hover,
+.media-orbit-inline-heart.is-liked {
+  color: #FF5A00;
+  border-color: rgba(255, 90, 0, 0.55);
+  background: rgba(255, 90, 0, 0.14);
+}
+
+.media-orbit-subtitle {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: rgba(226, 232, 240, 0.68);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Compact floating stage-corner actions (Progress Style + EQ + overflow) — no duplicate topbar */
+.media-orbit-stage-tools {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── Comet Streak Progress Bar (MediaOrbitDock) ── */
+@keyframes doerCometTailShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: -160% 50%; }
+}
+
+@keyframes doerCometComaPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 8px 1px rgba(224, 246, 255, 0.98),
+      0 0 16px 3px rgba(125, 211, 252, 0.72),
+      -8px 0 14px 1px rgba(255, 132, 48, 0.55);
+  }
+  50% {
+    box-shadow:
+      0 0 10px 2px rgba(240, 250, 255, 1),
+      0 0 22px 4px rgba(145, 224, 255, 0.88),
+      -12px 0 20px 2px rgba(255, 112, 34, 0.78);
+  }
+}
+
+@keyframes doerCometSparkDrift {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  18% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-26px, var(--spark-y, 0px)) scale(0.25);
+  }
+}
+
+.orbit-dock-comet-tail {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 90, 0, 0.14) 0%,
+    rgba(255, 126, 44, 0.58) 54%,
+    rgba(255, 186, 128, 0.78) 78%,
+    rgba(165, 228, 255, 0.96) 94%,
+    rgba(240, 250, 255, 1) 100%
+  );
+  background-size: 160% 100%;
+  box-shadow: 0 0 10px rgba(140, 220, 255, 0.42), 0 0 14px rgba(255, 110, 32, 0.35);
+}
+
+.orbit-dock-comet-tail.is-synth {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 90, 0, 0.18) 0%,
+    rgba(255, 150, 86, 0.56) 35%,
+    rgba(165, 228, 255, 0.7) 55%,
+    rgba(255, 126, 44, 0.45) 75%,
+    rgba(255, 90, 0, 0.18) 100%
+  );
+  background-size: 200% 100%;
+}
+
+.orbit-dock-comet-tail.is-playing {
+  animation: doerCometTailShimmer 2.8s linear infinite;
+}
+
+.orbit-dock-comet-head {
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.orbit-dock-comet-nucleus {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  background: radial-gradient(circle at 60% 42%, #ffffff 0%, #e0f6ff 55%, #7dd3fc 100%);
+  box-shadow:
+    0 0 8px 1px rgba(224, 246, 255, 0.9),
+    0 0 14px 2px rgba(125, 211, 252, 0.55),
+    -6px 0 10px rgba(255, 128, 48, 0.45);
+  transition: transform 140ms ease;
+}
+
+.orbit-dock-comet-head.is-playing .orbit-dock-comet-nucleus {
+  transform: translate(-50%, -50%) scale(1.06);
+  animation: doerCometComaPulse 1.15s ease-in-out infinite;
+}
+
+.orbit-dock-comet-head.is-hovered .orbit-dock-comet-nucleus {
+  transform: translate(-50%, -50%) scale(1.32);
+}
+
+.orbit-dock-comet-tail-cone {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  width: 34px;
+  height: 9px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    270deg,
+    rgba(224, 246, 255, 0.86) 0%,
+    rgba(125, 211, 252, 0.42) 32%,
+    rgba(255, 134, 48, 0.24) 68%,
+    transparent 100%
+  );
+  clip-path: polygon(0% 50%, 100% 0%, 100% 100%);
+  filter: blur(0.8px);
+  opacity: 0.72;
+}
+
+.orbit-dock-comet-head.is-playing .orbit-dock-comet-tail-cone {
+  opacity: 1;
+}
+
+.orbit-dock-comet-spark {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  margin-top: -1.25px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.orbit-dock-comet-head.is-playing .orbit-dock-comet-spark-1 {
+  --spark-y: -4px;
+  background: #e0f2fe;
+  box-shadow: 0 0 5px #7dd3fc;
+  animation: doerCometSparkDrift 1.1s ease-out infinite;
+}
+
+.orbit-dock-comet-head.is-playing .orbit-dock-comet-spark-2 {
+  --spark-y: 3.5px;
+  background: #fdba74;
+  box-shadow: 0 0 5px #ff7b29;
+  animation: doerCometSparkDrift 1.35s ease-out 0.38s infinite;
+}
+
+.orbit-dock-comet-head.is-playing .orbit-dock-comet-spark-3 {
+  --spark-y: -1.5px;
+  background: #ffffff;
+  box-shadow: 0 0 4px #bae6fd;
+  animation: doerCometSparkDrift 0.95s ease-out 0.72s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-dock-comet-tail.is-playing,
+  .orbit-dock-comet-head.is-playing .orbit-dock-comet-nucleus,
+  .orbit-dock-comet-head.is-playing .orbit-dock-comet-spark {
+    animation: none !important;
+  }
+}
+
+/* ── Auto-Minimized Comet Mini-Pill on non-Media tabs (seeks empty space smoothly) ── */
+.media-orbit-mini-pill {
+  position: fixed;
+  z-index: 88;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 6px 6px;
+  border-radius: 999px;
+  background: rgba(6, 9, 18, 0.78);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(165, 228, 255, 0.24);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.45),
+    0 0 18px rgba(255, 90, 0, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #f8fafc;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  transition:
+    left 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.media-orbit-mini-pill.is-dragging {
+  cursor: grabbing;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+  border-color: rgba(255, 130, 62, 0.72);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 90, 0, 0.3);
+}
+
+.media-orbit-mini-art {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 110, 40, 0.65);
+  box-shadow: 0 0 10px rgba(255, 90, 0, 0.35);
+  cursor: pointer;
+}
+
+.media-orbit-mini-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.media-orbit-mini-dot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e0f6ff;
+  border: 1px solid #0f172a;
+  box-shadow: 0 0 7px rgba(125, 211, 252, 0.95);
+}
+
+.media-orbit-mini-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+
+.media-orbit-mini-title {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-orbit-mini-sub {
+  font-size: 9.5px;
+  line-height: 1.15;
+  color: rgba(186, 230, 253, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-orbit-mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.media-orbit-mini-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.media-orbit-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.media-orbit-mini-btn.is-primary {
+  background: #ff5a00;
+  border-color: #ff8b4d;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(255, 90, 0, 0.45);
+}
+
+.media-orbit-mini-progress {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.media-orbit-mini-pill button:focus-visible {
+  outline: 2px solid var(--orbit-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-orbit-mini-pill {
+    transition: none !important;
+  }
+}
+
+/* Flow Mode dims secondary chrome cleanly while hero stage keeps full music reactivity */
+.media-orbit-cockpit.is-flow-dimmed .media-orbit-scope {
+  opacity: 0.56;
+  transition: opacity 700ms ease;
+}

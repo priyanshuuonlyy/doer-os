@@ -1,0 +1,66 @@
+# Secrets & environment files (never commit!)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Keys, certificates & service account credentials
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+service-account*.json
+*credentials*.json
+firebase-adminsdk*.json
+android/local.properties
+
+# Stray backup files & runtime API dumps
+src/firebase.js.txt
+connectors-response.json
+proxied-connectors.json
+Doer/
+
+# Runtime user / learning data stores (keep migrations & mockDashboardData.js)
+backend/src/data/*.json
+backend/src/data/*.jsonl
+backend/data/
+*.sqlite
+*.db
+
+# Built bundles & platform artifacts
+node_modules/
+dist/
+.next/
+**/.next/
+public/doer.zip
+.firebase/
+.vercel/
+.netlify/
+android/app/src/main/assets/public/
+android/app/build/
+android/.gradle/
+
+# Local-only unauthenticated UI preview pages
+media-preview.html
+hud-zen-preview.html
+src/mediaPreview.jsx
+src/hudZenPreview.jsx
+
+# Model weights, caches & logs
+*.gguf
+*.safetensors
+*.pt
+*.bin
+*.log
+*.err
+npm-debug.log*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+pnpm-lock.yaml
+yarn.lock

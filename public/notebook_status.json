@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "doer.notebook-sync.v1",
+  "status": "ready_for_colab_training",
+  "activeAdapter": "base-model (awaiting first promoted adapter)",
+  "baseModel": "Qwen/Qwen2.5-1.5B-Instruct",
+  "sampleCount": 62,
+  "loraThreshold": 500,
+  "metrics": null,
+  "lastLoraUpdateAt": null,
+  "lastSyncedAt": "2026-12-26T08:54:23.713559+00:00",
+  "driveHubUrl": "https://drive.google.com/drive/folders/1ih6SsCU2kKU23hyEPI-moNrfvYLhLipB",
+  "colabUrl": "https://colab.research.google.com/drive/1wjSKoI2teJ4nWgv8SvPCmF3oGkMyP1Iv",
+  "datasets": [
+    "doer_os_website_control_dataset.jsonl",
+    "doer_global_dataset.jsonl",
+    "doer_lora_chatml.jsonl"
+  ]
+}

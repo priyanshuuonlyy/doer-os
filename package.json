@@ -1,0 +1,50 @@
+{
+  "name": "doer_app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "api": "node backend/src/server.js",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:crdt": "node src/services/crdtSync.test.js",
+    "test": "node backend/src/agents/multiAgent.test.js && node backend/src/services/openKnowledgeService.test.js && node backend/src/connectors/connectors.test.js && node src/modules/aresMarsPhysics.test.js && node src/services/voiceAgent.test.js && node src/services/offlineFallback.test.js && node src/services/crdtSync.test.js && node src/services/gestureControl.test.js && node backend/src/services/memoryRepository.test.js && node backend/src/services/voiceIntegration.test.js && node backend/src/services/agentRouter.test.js && node backend/src/services/ai/providerAdapter.test.js && node backend/src/services/workflowEngine.test.js && node backend/src/services/security.test.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/core": "^8.3.4",
+    "@google/generative-ai": "^0.24.1",
+    "@mediapipe/tasks-vision": "^1.0.0",
+    "@react-oauth/google": "^0.13.4",
+    "axios": "^1.14.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "firebase": "^12.11.0",
+    "framer-motion": "^12.35.2",
+    "google-auth-library": "^10.6.2",
+    "ioredis": "^5.11.1",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.344.0",
+    "openai": "^6.33.0",
+    "pg": "^8.21.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "three": "^0.183.2",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.4",
+    "@vercel/node": "^5.8.2",
+    "@vitejs/plugin-react": "^5.0.4",
+    "autoprefixer": "^10.4.17",
+    "postcss": "^8.4.35",
+    "tailwindcss": "^3.4.1",
+    "vite": "^8.0.3"
+  }
+}
