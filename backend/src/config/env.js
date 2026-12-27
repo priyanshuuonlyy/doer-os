@@ -21,6 +21,14 @@ function parseList(value, fallback = []) {
     .filter(Boolean);
 }
 
+function cleanOptionalEnv(value) {
+  const trimmed = `${value ?? ''}`.trim();
+  if (!trimmed || /^(none|disabled|skip|n\/?a|unused|unset|placeholder)$/i.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 const defaultCorsOrigins = [
   'http://localhost:5173',
@@ -44,7 +52,7 @@ export const env = {
   openaiBrainstormModel: process.env.OPENAI_BRAINSTORM_MODEL ?? process.env.OPENAI_MODEL ?? 'gpt-4o',
   deepseekApiKey: process.env.DEEPSEEK_API_KEY ?? '',
   deepseekModel: process.env.DEEPSEEK_MODEL ?? 'deepseek-chat',
-  qwenApiKey: process.env.QWEN_API_KEY ?? process.env.DASHSCOPE_API_KEY ?? '',
+  qwenApiKey: cleanOptionalEnv(process.env.QWEN_API_KEY) || cleanOptionalEnv(process.env.DASHSCOPE_API_KEY),
   qwenBaseUrl: process.env.QWEN_BASE_URL ?? '',
   qwenModel: process.env.QWEN_MODEL ?? 'qwen3.7-plus',
   geminiApiKey: process.env.GEMINI_API_KEY ?? process.env.VITE_GEMINI_API_KEY ?? '',
@@ -64,7 +72,7 @@ export const env = {
   googleRedirectUri: process.env.GOOGLE_REDIRECT_URI ?? '',
   jwtSecret: process.env.JWT_SECRET ?? 'doer-development-secret',
   authCookieName: process.env.AUTH_COOKIE_NAME ?? 'doer.auth',
-  authCookieDomain: process.env.AUTH_COOKIE_DOMAIN ?? '',
+  authCookieDomain: cleanOptionalEnv(process.env.AUTH_COOKIE_DOMAIN),
   authCookieSameSite: process.env.AUTH_COOKIE_SAMESITE ?? 'lax',
   authCookieSecure: parseBoolean(
     process.env.AUTH_COOKIE_SECURE,
@@ -86,9 +94,9 @@ export const env = {
   tavilyApiKey: process.env.TAVILY_API_KEY ?? '',
   liveKnowledgeEnabled: parseBoolean(process.env.LIVE_KNOWLEDGE_ENABLED, true),
   doerAgentsDataDir: process.env.DOER_AGENTS_DATA_DIR ?? '',
-  chromaUrl: process.env.CHROMA_URL ?? '',
+  chromaUrl: cleanOptionalEnv(process.env.CHROMA_URL),
   chromaCollection: process.env.CHROMA_COLLECTION ?? 'doer_visual_memory',
-  qdrantUrl: process.env.QDRANT_URL ?? '',
+  qdrantUrl: cleanOptionalEnv(process.env.QDRANT_URL),
   qdrantCollection: process.env.QDRANT_COLLECTION ?? 'doer_visual_memory',
 };
 

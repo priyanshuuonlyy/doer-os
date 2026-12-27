@@ -236,7 +236,10 @@ router.post('/identify', identifyJsonParser, async (req, res) => {
           ? 'mp3'
           : 'webm';
 
-  const auddToken = `${process.env.AUDD_API_TOKEN || ''}`.trim();
+  const rawAuddToken = `${process.env.AUDD_API_TOKEN || ''}`.trim();
+  const auddToken = /^(none|disabled|skip|n\/?a|unused|unset|placeholder)$/i.test(rawAuddToken)
+    ? ''
+    : rawAuddToken;
   if (!auddToken) {
     try {
       const shazResult = await runShazamioIdentify(buffer, ext);

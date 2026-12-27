@@ -21,11 +21,19 @@ const SUPPORTED_QWEN_VOICES = [
   'Momo',
 ];
 
+function cleanOptional(value) {
+  const trimmed = `${value || ''}`.trim();
+  if (!trimmed || /^(none|disabled|skip|n\/?a|unused|unset|placeholder|your-|replace|sk-xxx)/i.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
 function getTtsConfig() {
-  const selfHosted = `${process.env.QWEN_TTS_ENDPOINT || ''}`.trim();
-  const apiKey = `${process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY || ''}`.trim();
-  const isPlaceholder = /^(your-|replace|sk-xxx)/i.test(apiKey);
-  const hasKey = Boolean(apiKey && !isPlaceholder && apiKey.length >= 12);
+  const rawEndpoint = cleanOptional(process.env.QWEN_TTS_ENDPOINT);
+  const selfHosted = /^https?:\/\//i.test(rawEndpoint) ? rawEndpoint : '';
+  const apiKey = cleanOptional(process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY);
+  const hasKey = Boolean(apiKey && apiKey.length >= 12);
   const model = `${process.env.QWEN_TTS_MODEL || 'qwen3-tts-flash'}`.trim();
   const dashscopeUrl = `${
     process.env.DASHSCOPE_TTS_URL ||
