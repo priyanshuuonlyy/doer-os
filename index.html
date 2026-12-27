@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="description" content="Doer OS is a concept website for an AI web operator with memory, live controls, and personalized search." />
+    <meta name="theme-color" content="#050811" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Doer OS" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <title>Doer OS</title>
+    <script type="module" crossorigin src="./assets/index-8AWq_bFR.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-COnpUsM8.js">
+    <link rel="modulepreload" crossorigin href="./assets/motion-CCDYxpxq.js">
+    <link rel="modulepreload" crossorigin href="./assets/react-CrQuMSJ4.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-DjziPf-P.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-CWDgH-p2.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js')
+            .then((reg) => console.log('Doer OS Service Worker registered!', reg))
+            .catch((err) => console.error('Service Worker registration failed:', err));
+        });
+      }
+    </script>
+  </body>
+</html>
